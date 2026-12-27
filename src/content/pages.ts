@@ -978,12 +978,12 @@ export const PAGES: PageContent[] = [
         heading: 'How the conversion works in this tab',
         paragraphs: [
           'Browsers can read a ZIP central directory and write binary data, so the whole job can stay local. The converter opens the archive with the same ZIP reader as the comic reader, sorts image entries naturally (2.jpg before 10.jpg), and ignores directory entries, __MACOSX folders and ComicInfo.xml.',
-          'Each JPEG page is copied into the PDF as a DCT stream: the compressed image data is passed through untouched, with no decode and no re-encode. PNG pages are embedded losslessly too, including transparency. PDF has no native format for WebP, GIF, AVIF or BMP, so those pages are decoded once and written as JPEG at quality 92; that is the only path where pixels are re-compressed.',
+          'Each JPEG page is copied into the PDF as a DCT stream: the compressed image data is passed through untouched, with no decode and no re-encode. The one exception is a JPEG that carries an EXIF orientation tag: it is decoded once so the page comes out upright instead of sideways. PNG pages are embedded losslessly too, including transparency. PDF has no native format for WebP, GIF, AVIF or BMP, so those pages are decoded once and written as JPEG at quality 92. Those are the only paths where pixels are re-compressed.',
           'Pages are processed one at a time with a pause between them, so the progress bar updates, the tab stays responsive, and Cancel is checked before every page.',
         ],
         bullets: [
-          'JPEG and PNG pages: embedded without re-encoding.',
-          'WebP, GIF, AVIF, BMP pages: re-encoded once as JPEG at quality 92.',
+          'Upright JPEG and PNG pages: embedded without re-encoding.',
+          'WebP, GIF, AVIF, BMP pages, and JPEGs with an EXIF orientation tag: re-encoded once as JPEG at quality 92.',
           'Page order follows a natural sort of the image file names, the same order the reader uses.',
         ],
       },
@@ -1005,7 +1005,7 @@ export const PAGES: PageContent[] = [
       {
         heading: 'When a conversion fails',
         paragraphs: [
-          'Encrypted archives are rejected up front. An archive with no image entries is rejected with the number of entries that were found. A page that cannot be decoded stops the run and names the file inside the archive. Running out of memory, which usually takes hundreds of very large pages, is reported as a memory error; closing other tabs or splitting the archive is the practical fix.',
+          'Encrypted archives are rejected up front. An archive with no page images is rejected with a message that names the likely cause: an unsupported page format, a nested archive, or empty files. A page that cannot be decoded is skipped and reported in a notice once the PDF is ready; only a run where every page fails stops with an error. Running out of memory, which usually takes hundreds of very large pages, is reported as a memory error; closing other tabs or splitting the archive is the practical fix.',
           'Cancel stops the run between pages and discards the partial PDF. Nothing is downloaded and no temporary file is left behind.',
         ],
       },
@@ -1014,7 +1014,7 @@ export const PAGES: PageContent[] = [
       {
         question: 'Does converting to PDF reduce image quality?',
         answer:
-          'For JPEG and PNG pages, no: the compressed image data is copied into the PDF unchanged, and only WebP, GIF, AVIF and BMP pages are decoded and written once as JPEG at quality 92.',
+          'For upright JPEG and PNG pages, no: the compressed image data is copied into the PDF unchanged. Only WebP, GIF, AVIF and BMP pages, plus JPEGs that carry an EXIF orientation tag, are decoded and written once as JPEG at quality 92.',
       },
       {
         question: 'Can I convert several CBZ files at once?',

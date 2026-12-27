@@ -2,8 +2,12 @@ import { PDFDocument, type PDFImage } from 'pdf-lib'
 import { BlobReader, Uint8ArrayWriter, ZipReader } from '@zip.js/zip.js'
 import { baseName, comparePagePaths } from '../reader/core/naturalSort'
 
-const IMAGE_RE = /\.(jpe?g|png|webp|gif|avif|bmp)$/i
+const IMAGE_RE = /\.(jpg|jpeg|jpe|jfif|jif|png|webp|gif|avif|bmp)$/i
 const SKIP_RE = /(^|\/)(__MACOSX|\.DS_Store|Thumbs\.db)(\/|$)/i
+// Only used to explain a "no-images" failure: page formats that look like scans
+// but are not embedded directly, and archives nested inside the upload.
+const OFF_WHITELIST_IMAGE_RE = /\.(tiff?|jxl|hei[cf]|jp2|psd)$/i
+const NESTED_ARCHIVE_RE = /\.(cbz|zip|rar|7z)$/i
 // A4 in PDF points (1/72 inch). Images are fitted without cropping.
 const A4_WIDTH = 595.28
 const A4_HEIGHT = 841.89
@@ -23,18 +27,39 @@ export type ConvertReason =
   | 'not-zip'
   | 'encrypted'
   | 'no-images'
+  | 'unreadable'
   | 'memory'
   | 'cancelled'
   | 'unknown'
 
 export type PageSize = 'original' | 'a4'
 
+/**
+ * Anonymous facts about the uploaded archive, attached to every failure that
+ * happens after the central directory is read. Entry names never leave the
+ * device; only extensions, counts and two booleans do.
+ */
+export interface ConvertDiagnostics {
+  entries: number
+  /** Entries whose name matches a supported page extension. */
+  images: number
+  /** Entries that survive the page filter (macOS sidecars and skips removed). */
+  usable: number
+  encrypted: number
+  /** Top three extensions, e.g. "tif:120,zip:1". */
+  ext: string
+  imageLike: boolean
+  nestedArchive: boolean
+}
+
 export class ConversionError extends Error {
   readonly reason: ConvertReason
+  diagnostics?: ConvertDiagnostics
 
-  constructor(reason: ConvertReason, message: string) {
+  constructor(reason: ConvertReason, message: string, diagnostics?: ConvertDiagnostics) {
     super(message)
     this.reason = reason
+    this.diagnostics = diagnostics
   }
 }
 
@@ -56,6 +81,8 @@ export interface ConvertOptions {
 export interface ConvertResult {
   blob: Blob
   pages: number
+  /** Pages that could not be decoded and were left out of the PDF. */
+  skipped: number
 }
 
 function extensionOf(name: string): string {
@@ -72,6 +99,23 @@ function notZipMessage(fileName: string): string {
     return 'CB7 (7z) archives are not supported. Extract the page images, re-pack them as a CBZ, then convert that archive to PDF.'
   }
   return 'This file is not a readable CBZ or ZIP archive. If it came from a CBR (RAR) or CB7 (7z) file, convert it to CBZ first.'
+}
+
+// The three most common extensions in the archive, e.g. "tif:120,zip:1".
+// Extensions alone explain most "no images" reports without shipping names.
+function extensionSummary(entries: ZipEntry[]): string {
+  const counts = new Map<string, number>()
+  for (const entry of entries) {
+    if (entry.directory) continue
+    const ext = extensionOf(baseName(entry.filename))
+    const key = ext ? ext.slice(0, 8) : 'none'
+    counts.set(key, (counts.get(key) ?? 0) + 1)
+  }
+  return [...counts]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([ext, count]) => `${ext}:${count}`)
+    .join(',')
 }
 
 function sniff(bytes: Uint8Array): 'jpeg' | 'png' | 'other' {
@@ -112,9 +156,68 @@ function isOutOfMemory(error: unknown): boolean {
   return /allocation failed|out of memory|cannot allocate|Array buffer allocation/i.test(message)
 }
 
-// Only used for GIF/WebP/AVIF/BMP, for oversized PNG pages, and for JPEG/PNG
-// files the PDF library cannot read as-is. JPEG pages that can be embedded
-// directly never reach this path.
+/** Orientation tag (0x0112) inside an APP1 Exif segment, 1 when absent. */
+function tiffOrientation(view: DataView, base: number, limit: number): number {
+  if (base + 8 > limit) return 1
+  const order = view.getUint16(base)
+  const little = order === 0x4949
+  if (!little && order !== 0x4d4d) return 1
+  if (view.getUint16(base + 2, little) !== 42) return 1
+  const directory = base + view.getUint32(base + 4, little)
+  if (directory + 2 > limit) return 1
+  const count = view.getUint16(directory, little)
+  for (let index = 0; index < count; index += 1) {
+    const entry = directory + 2 + index * 12
+    if (entry + 12 > limit) return 1
+    if (view.getUint16(entry, little) !== 0x0112) continue
+    // SHORT with count 1: the value sits in the first two bytes of the field.
+    return view.getUint16(entry + 8, little) || 1
+  }
+  return 1
+}
+
+// Phones and scanners store rotation in EXIF instead of rotating pixels. The
+// DCT stream is copied into the PDF untouched, and PDF viewers ignore EXIF, so
+// such pages would come out sideways. Reading the tag lets those pages take the
+// decode path, where createImageBitmap applies the orientation for us.
+function jpegOrientation(bytes: Uint8Array): number {
+  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return 1
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  let position = 2
+  while (position + 4 <= bytes.length) {
+    if (bytes[position] !== 0xff) return 1
+    const marker = bytes[position + 1]
+    // Standalone markers carry no length field.
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) {
+      position += 2
+      continue
+    }
+    // Start of scan: every metadata segment is behind us.
+    if (marker === 0xda || marker === 0xd9) return 1
+    const length = view.getUint16(position + 2)
+    const start = position + 4
+    const end = position + 2 + length
+    if (length < 2 || end > bytes.length) return 1
+    if (
+      marker === 0xe1 &&
+      end - start >= 6 &&
+      bytes[start] === 0x45 &&
+      bytes[start + 1] === 0x78 &&
+      bytes[start + 2] === 0x69 &&
+      bytes[start + 3] === 0x66 &&
+      bytes[start + 4] === 0x00 &&
+      bytes[start + 5] === 0x00
+    ) {
+      return tiffOrientation(view, start + 6, end)
+    }
+    position = end
+  }
+  return 1
+}
+
+// Only used for GIF/WebP/AVIF/BMP, oversized PNG pages, EXIF-rotated JPEG
+// pages, and JPEG/PNG files the PDF library cannot read as-is. Upright JPEG
+// pages that can be embedded directly never reach this path.
 async function transcodeToJpeg(
   bytes: Uint8Array,
   maxEdge = Number.POSITIVE_INFINITY,
@@ -175,8 +278,14 @@ export async function convertCbzToPdf(
   file: File,
   options: ConvertOptions,
 ): Promise<ConvertResult> {
-  const fail = (reason: ConvertReason, message: string): never => {
-    throw new ConversionError(reason, message)
+  // Filled in once the central directory is read; every later failure carries it.
+  let archiveDiagnostics: ConvertDiagnostics | undefined
+  const fail = (
+    reason: ConvertReason,
+    message: string,
+    diagnostics: ConvertDiagnostics | undefined = archiveDiagnostics,
+  ): never => {
+    throw new ConversionError(reason, message, diagnostics)
   }
 
   let reader: ZipReader<unknown>
@@ -195,15 +304,32 @@ export async function convertCbzToPdf(
   }
 
   // AppleDouble sidecars (._001.jpg) match the image extension and would ship as
-  // garbage pages, so they are dropped here exactly as the reader drops them.
+  // garbage pages, so they are dropped here exactly as the reader drops them. A
+  // zero-length entry is dropped for the same reason: it can only be a broken
+  // page, and the reader already treats it as absent.
   const imageEntries = entries.filter(
     (entry) =>
       !entry.directory &&
       IMAGE_RE.test(entry.filename) &&
       !SKIP_RE.test(entry.filename) &&
-      !baseName(entry.filename).startsWith('._'),
+      !baseName(entry.filename).startsWith('._') &&
+      entry.uncompressedSize !== 0,
   )
   const encrypted = imageEntries.filter((entry) => entry.encrypted)
+
+  archiveDiagnostics = {
+    entries: entries.length,
+    images: entries.filter((entry) => !entry.directory && IMAGE_RE.test(entry.filename)).length,
+    usable: imageEntries.length,
+    encrypted: entries.filter((entry) => !entry.directory && entry.encrypted).length,
+    ext: extensionSummary(entries),
+    imageLike: entries.some(
+      (entry) => !entry.directory && OFF_WHITELIST_IMAGE_RE.test(entry.filename),
+    ),
+    nestedArchive: entries.some(
+      (entry) => !entry.directory && NESTED_ARCHIVE_RE.test(entry.filename),
+    ),
+  }
 
   if (encrypted.length > 0) {
     await reader.close().catch(() => undefined)
@@ -239,6 +365,12 @@ export async function convertCbzToPdf(
     )
   }
 
+  let skipped = 0
+  const skipPage = (position: number): void => {
+    skipped += 1
+    options.onProgress?.(position, total)
+  }
+
   try {
     for (let index = 0; index < pages.length; index += 1) {
       if (options.signal?.aborted) {
@@ -258,10 +390,16 @@ export async function convertCbzToPdf(
       try {
         bytes = await entry.getData<Uint8Array>(new Uint8ArrayWriter())
       } catch (error) {
-        throw new ConversionError(
-          isOutOfMemory(error) ? 'memory' : 'unknown',
-          `Page ${index + 1} of "${entry.filename}" could not be read. The archive may be damaged.`,
-        )
+        if (isOutOfMemory(error)) {
+          throw new ConversionError(
+            'memory',
+            `Page ${index + 1} of "${entry.filename}" could not be read: the browser ran out of memory.`,
+          )
+        }
+        // A damaged entry belongs to this page only; the rest of the book still
+        // converts, and the caller reports how many pages were left out.
+        skipPage(index + 1)
+        continue
       }
 
       // The declared size can lie (or be missing); check what actually arrived.
@@ -275,9 +413,13 @@ export async function convertCbzToPdf(
       let image: PDFImage
       try {
         const kind = sniff(bytes)
-        if (kind === 'jpeg') {
+        if (kind === 'jpeg' && jpegOrientation(bytes) === 1) {
           // Embedded as-is: the JPEG bitstream goes straight into the PDF.
           image = await pdf.embedJpg(bytes)
+        } else if (kind === 'jpeg') {
+          // EXIF-rotated page: decode once so the pixels are upright.
+          const transcoded = await transcodeToJpeg(bytes)
+          image = await pdf.embedJpg(transcoded.data)
         } else if (kind === 'png') {
           const size = pngSize(bytes)
           if (size && size.width * size.height > MAX_EMBED_PIXELS) {
@@ -293,7 +435,13 @@ export async function convertCbzToPdf(
           image = await pdf.embedJpg(transcoded.data)
         }
       } catch (error) {
-        if (error instanceof ConversionError) throw error
+        // Transcode failures are this page's own problem (undecodable data), so
+        // they are skipped; only real memory pressure aborts the whole run.
+        if (error instanceof ConversionError) {
+          if (error.reason === 'memory') throw error
+          skipPage(index + 1)
+          continue
+        }
         if (isOutOfMemory(error)) {
           throw new ConversionError(
             'memory',
@@ -305,11 +453,17 @@ export async function convertCbzToPdf(
           const transcoded = await transcodeToJpeg(bytes, DOWNSCALE_EDGE)
           image = await pdf.embedJpg(transcoded.data)
         } catch (fallbackError) {
-          if (fallbackError instanceof ConversionError) throw fallbackError
-          throw new ConversionError(
-            isOutOfMemory(fallbackError) ? 'memory' : 'unknown',
-            `Page ${index + 1} ("${entry.filename}") could not be embedded. The image data may be corrupt.`,
-          )
+          if (fallbackError instanceof ConversionError && fallbackError.reason === 'memory') {
+            throw fallbackError
+          }
+          if (isOutOfMemory(fallbackError)) {
+            throw new ConversionError(
+              'memory',
+              `The browser ran out of memory on page ${index + 1}. Try a smaller archive or close other tabs.`,
+            )
+          }
+          skipPage(index + 1)
+          continue
         }
       }
 
@@ -342,14 +496,32 @@ export async function convertCbzToPdf(
       throw new ConversionError('cancelled', 'Conversion cancelled.')
     }
 
+    if (skipped === total) {
+      throw new ConversionError(
+        'unreadable',
+        'Every page in this archive failed to decode. The image data may be corrupt.',
+        archiveDiagnostics,
+      )
+    }
+
     const saved = await pdf.save()
-    return { blob: new Blob([saved], { type: 'application/pdf' }), pages: total }
+    return {
+      blob: new Blob([saved], { type: 'application/pdf' }),
+      pages: total - skipped,
+      skipped,
+    }
   } catch (error) {
-    if (error instanceof ConversionError) throw error
+    if (error instanceof ConversionError) {
+      // Memory/unknown failures are thrown without facts; attach the same set
+      // so every failure event explains what the archive looked like.
+      error.diagnostics ??= archiveDiagnostics
+      throw error
+    }
     if (isOutOfMemory(error)) {
       throw new ConversionError(
         'memory',
         'The browser ran out of memory while writing the PDF. Try a smaller archive, or close other tabs and try again.',
+        archiveDiagnostics,
       )
     }
     throw new ConversionError(
@@ -357,6 +529,7 @@ export async function convertCbzToPdf(
       error instanceof Error && error.message
         ? `Conversion failed: ${error.message}`
         : 'Conversion failed for an unknown reason.',
+      archiveDiagnostics,
     )
   } finally {
     await reader.close().catch(() => undefined)

@@ -63,12 +63,26 @@ export default {
     failed: 'Could not convert',
     failedTitle: 'This file could not be turned into a PDF',
     tryAnother: 'Try another file',
+    skippedTitle: 'Some pages were skipped',
+    skippedOne:
+      '1 page could not be decoded and was left out of the PDF. The rest of the book converted normally.',
+    skippedMany:
+      '{count} pages could not be decoded and were left out of the PDF. The rest of the book converted normally.',
+    close: 'Close',
     errNotZip:
       'This file is not a readable CBZ or ZIP archive. If it came from a CBR (RAR) or CB7 (7z) file, convert it to CBZ first.',
     errEncrypted:
       'This archive is password-protected. Remove the password and try again; encrypted pages cannot be converted.',
     errNoImages:
       'No page images were found in this archive. It needs JPG, PNG, WebP, GIF, AVIF or BMP pages.',
+    errNoImagesFormat:
+      'The pages in this archive are TIFF, HEIC, JPEG XL or another format the browser cannot decode. Convert them to JPG or PNG, repack, then try again.',
+    errNoImagesNested:
+      'This archive holds other archives, not page images. Extract the CBZ or ZIP files inside and convert one of them.',
+    errNoImagesFiltered:
+      'Every image was skipped: empty files, macOS sidecars or system files. Repack just the pages with a ZIP tool and try again.',
+    errUnreadable:
+      'Every page in this archive failed to decode. The image data may be corrupt.',
     errMemory: 'The browser ran out of memory. Try a smaller archive, or close other tabs.',
     errUnknown: 'Conversion failed for an unknown reason. Try again or use a different archive.',
   },

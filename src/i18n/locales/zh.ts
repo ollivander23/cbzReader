@@ -110,12 +110,12 @@ export const zhCbzToPdf: PageContent = {
       heading: '这个标签页里是怎么转换的',
       paragraphs: [
         '浏览器既能读 ZIP 的中央目录，也能写出二进制数据，所以整件事可以留在本地。转换器用和阅读器同一套 ZIP 读取逻辑，按「先目录、再文件名」的自然排序（2.jpg 排在 10.jpg 之前），并忽略目录条目、__MACOSX 和 ComicInfo.xml。',
-        '每一页 JPEG 都以 DCT 流直接写进 PDF：压缩数据原样搬过去，不解码也不重新编码。PNG 页同样无损嵌入，包括透明通道。PDF 没有 WebP、GIF、AVIF、BMP 的原生格式，这几类页面会被解码一次、以质量 92 写成 JPEG——这是唯一会重新压缩像素的路径。',
+        '每一页 JPEG 都以 DCT 流直接写进 PDF：压缩数据原样搬过去，不解码也不重新编码。唯一的例外是带 EXIF 方向标记的 JPEG：会解码一次，让页面摆正而不是横着。PNG 页同样无损嵌入，包括透明通道。PDF 没有 WebP、GIF、AVIF、BMP 的原生格式，这几类页面会被解码一次、以质量 92 写成 JPEG。这两类页面是仅有的重新压缩路径。',
         '页面一页一页处理，中间让出线程，所以进度条会更新、标签页保持响应，取消也会在每一页开始前被检查。',
       ],
       bullets: [
-        'JPEG 和 PNG 页面：不重新编码，直接嵌入。',
-        'WebP、GIF、AVIF、BMP 页面：重新编码一次，质量 92 的 JPEG。',
+        '没有方向标记的 JPEG 和 PNG 页面：不重新编码，直接嵌入。',
+        'WebP、GIF、AVIF、BMP 页面，以及带 EXIF 方向标记的 JPEG：重新编码一次，质量 92 的 JPEG。',
         '页序与阅读器一致：先目录、再文件名，做自然排序。',
       ],
     },
@@ -136,7 +136,7 @@ export const zhCbzToPdf: PageContent = {
     {
       heading: '转换失败的时候',
       paragraphs: [
-        '加密压缩包会在开头就被拒绝；没有图片条目的压缩包也会被拒绝，并告诉你扫到了多少个条目；某一页解码失败会当场停下并指出压缩包里的文件名；内存不足（通常要几百页超大页面才会发生）会报告为内存错误，实际办法是关掉其他标签页或把压缩包拆小。',
+        '加密压缩包会在开头就被拒绝；没有页面图片的压缩包也会被拒绝，提示会说明最可能的原因（页面格式不支持、包里套了包，或全是空文件）；某一页解码失败会被跳过，转换完成后在弹框里告诉你跳过了几页，只有每一页都失败时才会停下报错；内存不足（通常要几百页超大页面才会发生）会报告为内存错误，实际办法是关掉其他标签页或把压缩包拆小。',
         '取消会在页面之间生效，并丢弃不完整的 PDF：不会下载任何东西，也不会留下临时文件。',
       ],
     },
@@ -145,7 +145,7 @@ export const zhCbzToPdf: PageContent = {
     {
       question: '转成 PDF 会损失画质吗？',
       answer:
-        'JPEG 和 PNG 页面不会：压缩数据被原样复制进 PDF；只有 WebP、GIF、AVIF、BMP 页面需要解码一次，以质量 92 写成 JPEG。',
+        '没有方向标记的 JPEG 和 PNG 页面不会：压缩数据被原样复制进 PDF；只有 WebP、GIF、AVIF、BMP 页面，以及带 EXIF 方向标记的 JPEG，需要解码一次，以质量 92 写成 JPEG。',
     },
     {
       question: '能一次转换多个 CBZ 吗？',
@@ -346,10 +346,21 @@ export default {
     failed: '转换失败',
     failedTitle: '这个文件无法转换成 PDF',
     tryAnother: '换一个文件试试',
+    skippedTitle: '有页面被跳过',
+    skippedOne: '有 1 页无法解码，已从 PDF 中略过，其余页面正常转换。',
+    skippedMany: '有 {count} 页无法解码，已从 PDF 中略过，其余页面正常转换。',
+    close: '关闭',
     errNotZip:
       '这个文件无法按 CBZ 或 ZIP 压缩包读取。如果它来自 CBR（RAR）或 CB7（7z），请先转成 CBZ 再试。',
     errEncrypted: '这个压缩包有密码保护。请先去掉密码再转换，加密页面无法转换。',
     errNoImages: '这个压缩包里没有可用的图片页。它需要 JPG、PNG、WebP、GIF、AVIF 或 BMP 页面。',
+    errNoImagesFormat:
+      '包里的页面是 TIFF、HEIC、JPEG XL 这类浏览器无法解码的格式。先转成 JPG 或 PNG 重新打包，再回来转换。',
+    errNoImagesNested:
+      '这个包里装的是其他压缩包，不是页面图片。先解出里面的 CBZ 或 ZIP，再单独转换。',
+    errNoImagesFiltered:
+      '包内图片全被跳过了：要么是空文件，要么是 macOS 附属文件或系统文件。用压缩工具只把页面重新打包后再试。',
+    errUnreadable: '包里每一页都无法解码，图片数据可能已损坏。',
     errMemory: '浏览器内存不足。试试更小的压缩包，或关掉其他标签页。',
     errUnknown: '转换因未知原因失败。请重试，或换一个压缩包。',
   },

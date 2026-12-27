@@ -23,7 +23,7 @@ import { baseName, comparePagePaths } from '../reader/core/naturalSort'
  * to reflow artwork.
  */
 
-const IMAGE_RE = /\.(jpe?g|png|webp|gif|avif|bmp)$/i
+const IMAGE_RE = /\.(jpg|jpeg|jpe|jfif|jif|png|webp|gif|avif|bmp)$/i
 const SKIP_RE = /(^|\/)(__MACOSX|\.DS_Store|Thumbs\.db)(\/|$)/i
 const MEDIA_WEBP = 'image/webp'
 /** A page bigger than this is a broken archive, not a comic. */
@@ -87,6 +87,9 @@ function mimeOf(name: string): string {
   switch (extensionOf(name)) {
     case 'jpg':
     case 'jpeg':
+    case 'jpe':
+    case 'jfif':
+    case 'jif':
       return 'image/jpeg'
     case 'png':
       return 'image/png'

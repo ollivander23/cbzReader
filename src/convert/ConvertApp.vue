@@ -1,8 +1,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ConversionError, convertCbzToPdf, type PageSize } from './pdf'
-import { track } from '../lib/track'
+import {
+  ConversionError,
+  convertCbzToPdf,
+  type ConvertDiagnostics,
+  type PageSize,
+} from './pdf'
+import { fileExtension, track } from '../lib/track'
 
 const props = defineProps<{ initialFile?: File | null }>()
 
@@ -16,6 +21,8 @@ const file = ref<File | null>(null)
 const done = ref(0)
 const total = ref(0)
 const pages = ref(0)
+const skipped = ref(0)
+const showSkipped = ref(false)
 const errorMessage = ref('')
 const downloadUrl = ref('')
 const downloadBytes = ref(0)
@@ -40,8 +47,21 @@ const CONVERT_ERROR_KEYS: Record<string, string> = {
   'not-zip': 'convert.errNotZip',
   encrypted: 'convert.errEncrypted',
   'no-images': 'convert.errNoImages',
+  unreadable: 'convert.errUnreadable',
   memory: 'convert.errMemory',
 }
+
+// A "no-images" report carries the archive facts, so the panel can name the
+// actual cause instead of listing every supported format.
+function errorKey(reason: string, diagnostics?: ConvertDiagnostics): string {
+  if (reason === 'no-images' && diagnostics) {
+    if (diagnostics.imageLike) return 'convert.errNoImagesFormat'
+    if (diagnostics.nestedArchive) return 'convert.errNoImagesNested'
+    if (diagnostics.images > 0 && diagnostics.usable === 0) return 'convert.errNoImagesFiltered'
+  }
+  return CONVERT_ERROR_KEYS[reason] ?? 'convert.errUnknown'
+}
+
 const pdfName = computed(() => {
   const name = file.value?.name ?? 'comic'
   return `${name.replace(/\.[^.]+$/, '') || 'comic'}.pdf`
@@ -71,6 +91,8 @@ function accept(next: File | null | undefined): void {
   done.value = 0
   total.value = 0
   pages.value = 0
+  skipped.value = 0
+  showSkipped.value = false
   file.value = next
   phase.value = 'ready'
 }
@@ -123,21 +145,39 @@ async function convert(): Promise<void> {
     downloadUrl.value = objectUrl
     downloadBytes.value = result.blob.size
     pages.value = result.pages
+    skipped.value = result.skipped
+    showSkipped.value = result.skipped > 0
     phase.value = 'done'
     track('conv_success', {
       pages: result.pages,
+      skipped: result.skipped,
       ms: Math.round(performance.now() - startedAt),
       page_size: pageSize.value,
     })
     download()
   } catch (error) {
     const reason = error instanceof ConversionError ? error.reason : 'unknown'
-    track('conv_fail', { reason, page_size: pageSize.value })
+    // Cancelling is a user choice, not a failure, so it is not reported.
     if (reason === 'cancelled') {
       phase.value = file.value ? 'ready' : 'idle'
       return
     }
-    errorMessage.value = t(CONVERT_ERROR_KEYS[reason] ?? 'convert.errUnknown')
+    const diagnostics = error instanceof ConversionError ? error.diagnostics : undefined
+    track('conv_fail', {
+      reason,
+      page_size: pageSize.value,
+      // Coarse file facts: the extension and the size, never the file name.
+      file_ext: fileExtension(source.name),
+      bytes: source.size,
+      entries: diagnostics?.entries,
+      images: diagnostics?.images,
+      usable: diagnostics?.usable,
+      encrypted: diagnostics?.encrypted,
+      entry_ext: diagnostics?.ext,
+      image_like: diagnostics?.imageLike,
+      nested_archive: diagnostics?.nestedArchive,
+    })
+    errorMessage.value = t(errorKey(reason, diagnostics))
     phase.value = 'error'
   } finally {
     controller = null
@@ -154,6 +194,8 @@ function reset(): void {
   file.value = null
   errorMessage.value = ''
   pages.value = 0
+  skipped.value = 0
+  showSkipped.value = false
   downloadBytes.value = 0
   done.value = 0
   total.value = 0
@@ -281,6 +323,32 @@ onBeforeUnmount(() => {
       <button class="conv__secondary" type="button" data-convert-reset @click="reset">
         {{ t('convert.tryAnother') }}
       </button>
+    </div>
+
+    <div v-if="showSkipped" class="conv__overlay" @click.self="showSkipped = false">
+      <div
+        class="conv__dialog"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="conv-skipped-title"
+      >
+        <h2 id="conv-skipped-title" class="conv__title">{{ t('convert.skippedTitle') }}</h2>
+        <p class="conv__lead">
+          {{
+            skipped === 1
+              ? t('convert.skippedOne')
+              : t('convert.skippedMany', { count: skipped })
+          }}
+        </p>
+        <button
+          class="conv__primary"
+          type="button"
+          data-convert-dismiss
+          @click="showSkipped = false"
+        >
+          {{ t('convert.close') }}
+        </button>
+      </div>
     </div>
   </div>
 </template>
@@ -503,6 +571,31 @@ onBeforeUnmount(() => {
   font-size: 14px;
   line-height: 1.55;
   text-align: left;
+}
+
+.conv__overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(16, 20, 24, 0.55);
+}
+
+.conv__dialog {
+  width: min(28rem, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 26px 24px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: 0;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
+  text-align: center;
 }
 
 @media (max-width: 760px) {

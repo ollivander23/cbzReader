@@ -11,7 +11,7 @@ interface ZipEntry {
   getData<T>(writer: BlobWriter | TextWriter): Promise<T>
 }
 
-const IMAGE_RE = /\.(jpe?g|png|webp|gif|avif|bmp)$/i
+const IMAGE_RE = /\.(jpg|jpeg|jpe|jfif|jif|png|webp|gif|avif|bmp)$/i
 const SKIP_RE = /(^|\/)(__MACOSX|\.DS_Store|Thumbs\.db)(\/|$)/i
 /** A single page above this is a broken archive or a zip bomb, not a comic. */
 const MAX_PAGE_BYTES = 64 * 1024 * 1024
@@ -43,6 +43,9 @@ function mimeFor(name: string): string {
   switch (ext) {
     case 'jpg':
     case 'jpeg':
+    case 'jpe':
+    case 'jfif':
+    case 'jif':
       return 'image/jpeg'
     case 'png':
       return 'image/png'
