@@ -4,20 +4,20 @@
 
 ## Pages
 
-- [Home (EN)](https://cbzreader.mavi.help/): open a CBZ file, right-to-left manga reading, bookmarks, local reading progress, CBZ → PDF.
-- [中文首页](https://cbzreader.mavi.help/zh/)
-- [日本語ホーム](https://cbzreader.mavi.help/ja/)
-- [How to open a CBZ file](https://cbzreader.mavi.help/how-to-open-cbz/)
-- [What is a CBZ file](https://cbzreader.mavi.help/what-is-a-cbz-file/)
-- [How to make a CBZ file](https://cbzreader.mavi.help/how-to-make-a-cbz-file/)
-- [CBZ vs CBR](https://cbzreader.mavi.help/cbz-vs-cbr/)
-- [CBZ file won't open](https://cbzreader.mavi.help/cbz-file-wont-open/)
-- [Convert CBZ to PDF](https://cbzreader.mavi.help/cbz-to-pdf/)
-- [Private processing explained](https://cbzreader.mavi.help/private-process/)
-- [Privacy](https://cbzreader.mavi.help/privacy/)
-- [Terms](https://cbzreader.mavi.help/terms/)
-- [Disclaimer](https://cbzreader.mavi.help/disclaimer/)
-- [About CBZ Reader](https://cbzreader.mavi.help/about/)
+- [Home (EN)](https://cbzreader.mavi.help/): Open a CBZ or ZIP archive in the tab, read right-to-left, keep bookmarks and local progress, or jump to the converter.
+- [Convert CBZ to PDF](https://cbzreader.mavi.help/cbz-to-pdf/): Convert one or up to 20 CBZ files to PDF locally. A ZIP that holds several CBZ books is unpacked one level and each book becomes its own PDF; JPEG pages are embedded unchanged, original size or A4.
+- [How to open a CBZ file](https://cbzreader.mavi.help/how-to-open-cbz/): Open a .cbz on Windows, Mac, iPhone, or Android, and flip the page direction for manga.
+- [What is a CBZ file](https://cbzreader.mavi.help/what-is-a-cbz-file/): A CBZ is a ZIP of page images in reading order — what is inside, how to verify the file, which readers open it.
+- [How to make a CBZ file](https://cbzreader.mavi.help/how-to-make-a-cbz-file/): Pack a folder of scans into a valid .cbz: page names, Store compression, no password, test before sending.
+- [CBZ vs CBR](https://cbzreader.mavi.help/cbz-vs-cbr/): CBZ is ZIP, CBR is RAR, CB7 is 7z — why browsers only read ZIP and how to convert a CBR.
+- [CBZ file won't open](https://cbzreader.mavi.help/cbz-file-wont-open/): Diagnose a download that is incomplete, a renamed RAR, an encrypted archive, or an unsupported image format.
+- [Private processing explained](https://cbzreader.mavi.help/private-process/): What the tab actually does with the file, what that rules out, and how to verify it in a minute.
+- [中文首页](https://cbzreader.mavi.help/zh/): 在浏览器里直接打开 CBZ 漫画并转换为 PDF，文件不上传。
+- [日本語ホーム](https://cbzreader.mavi.help/ja/): ブラウザ上で CBZ コミックを開き、PDF に変換。ファイルはアップロードされません。
+- [CBZ 转 PDF（中文）](https://cbzreader.mavi.help/zh/cbz-to-pdf/): 一本或多本 CBZ 转 PDF；压缩包里套着的 CBZ 会自动解开一层、逐本转换，JPEG 页面原样嵌入，可选原始尺寸或 A4。
+- [CBZ を PDF に変換（日本語）](https://cbzreader.mavi.help/ja/cbz-to-pdf/): 1 冊でも複数冊でも PDF に変換。CBZ を内包した ZIP は 1 段だけ展開し、中の本を 1 冊ずつ変換します。JPEG ページは再エンコードせずそのまま埋め込み。
+- [本地处理说明（中文）](https://cbzreader.mavi.help/zh/private-process/): 压缩包、页面解码与 PDF 写出都在这个标签页内完成，以及如何自行验证。
+- [ローカル処理の説明（日本語）](https://cbzreader.mavi.help/ja/private-process/): 書庫の展開から PDF の書き出しまでがタブ内で完結すること、その確認方法。
 
 ## Part of
 
@@ -25,7 +25,15 @@
 - About the maker: https://mavi.help/about/
 - Sibling tool 热力地图工坊 (Excel → China heatmap): https://heatmap.mavi.help/
 
+## Optional
+
+- [About CBZ Reader](https://cbzreader.mavi.help/about/): Who builds the tool, how it is funded, what it deliberately leaves out.
+- [Privacy](https://cbzreader.mavi.help/privacy/): No uploads, no account, no cookies, cookie-free visit statistics only.
+- [Terms](https://cbzreader.mavi.help/terms/): As-is service, local file processing, acceptable use.
+- [Disclaimer](https://cbzreader.mavi.help/disclaimer/): Independent tool, not affiliated with any publisher; no comic content is hosted.
+
 ## Notes
 
 - Everything runs locally in the browser: no upload, no account, no cloud copy.
+- Nested archives: an outer ZIP that contains several CBZ or ZIP books is expanded one level (up to 20 books, each converted separately); RAR or 7z archives inside are refused with an explanation instead of a silent failure.
 - The tool is free to use.

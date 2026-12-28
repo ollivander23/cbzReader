@@ -34,6 +34,7 @@ function buildSchema(
   isHome: boolean,
 ): unknown {
   const language = htmlLang(locale)
+  const image = absolute(siteUrl, '/og-image.png')
   const organizationId = 'https://mavi.help/#organization'
   const graph: unknown[] = [
     {
@@ -64,6 +65,7 @@ function buildSchema(
       name: SITE.name,
       url,
       description: page.description,
+      screenshot: image,
       applicationCategory: 'MultimediaApplication',
       operatingSystem: 'Any (web browser)',
       browserRequirements: 'Requires JavaScript',
@@ -95,6 +97,7 @@ function buildSchema(
       datePublished: page.updated,
       dateModified: page.updated,
       inLanguage: language,
+      image,
       author: { '@id': organizationId },
       publisher: { '@id': organizationId },
     })
@@ -170,6 +173,14 @@ export function renderHead(page: PageContent, siteUrl: string, options: HeadOpti
         `<link rel="alternate" hreflang="${alternate.hreflang}" href="${absolute(siteUrl, alternate.path)}" />`,
     )
     .join('\n')
+  // Social cards on a translated page should name the other languages too,
+  // but only the ones that really exist for this page.
+  const alternateLocales = alternates
+    .filter((alternate) => alternate.hreflang !== 'x-default' && alternate.hreflang !== locale)
+    .map((alternate) => OG_LOCALES[alternate.hreflang as SiteLocale])
+    .filter((value): value is string => typeof value === 'string')
+    .map((value) => `<meta property="og:locale:alternate" content="${value}" />`)
+    .join('\n')
 
   return `<title>${title}</title>
 <meta name="description" content="${description}" />
@@ -189,6 +200,7 @@ ${themeScript()}
 <meta property="og:description" content="${description}" />
 <meta property="og:url" content="${url}" />
 <meta property="og:locale" content="${OG_LOCALES[locale]}" />
+${alternateLocales}
 <meta property="og:image" content="${ogImage}" />
 <meta property="og:image:type" content="image/png" />
 <meta property="og:image:width" content="1200" />

@@ -264,6 +264,17 @@ function toolKindLabel(kind: 'sample' | 'tool' | 'guide'): string {
         <ul v-if="section.bullets">
           <li v-for="bullet in section.bullets" :key="bullet">{{ bullet }}</li>
         </ul>
+        <figure v-if="section.figure" class="section-figure">
+          <img
+            :src="section.figure.src"
+            :alt="section.figure.alt"
+            :width="section.figure.width"
+            :height="section.figure.height"
+            loading="lazy"
+            decoding="async"
+          />
+          <figcaption>{{ section.figure.caption }}</figcaption>
+        </figure>
         <div v-if="section.badges" class="section-badges">
           <a
             v-for="badge in section.badges"

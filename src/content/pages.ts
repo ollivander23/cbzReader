@@ -10,6 +10,14 @@ export interface PageSectionTable {
   rows: string[][]
 }
 
+export interface PageSectionFigure {
+  src: string
+  alt: string
+  caption: string
+  width: number
+  height: number
+}
+
 export interface PageSection {
   heading: string
   paragraphs?: string[]
@@ -19,6 +27,8 @@ export interface PageSection {
   // A compact left-to-right pipeline drawn with CSS, one entry per stage.
   flow?: string[]
   note?: PageSectionNote
+  /** A diagram that explains the section, rendered as a captioned figure. */
+  figure?: PageSectionFigure
   /** Optional follow-up link rendered under the section text. */
   link?: { href: string; label: string }
   /** External directory badges rendered as image links under the section text. */
@@ -99,9 +109,13 @@ export const PAGES: PageContent[] = [
       'Single-page and double-page layouts',
       'Zoom and pan',
       'Local reading progress',
+      'Convert a ZIP that contains several CBZ books',
     ],
     updated: '2026-11-12',
-    trust: ['Nothing is uploaded — the file stays in your browser, no account needed.'],
+    trust: [
+      'Nothing is uploaded — the file stays in your browser, no account needed.',
+      'Unpacks a ZIP that holds several CBZ books',
+    ],
     heroNote:
       'Everything happens in this tab: the archive is read, the pages are decoded, and the PDF is written by the browser itself. There is no upload request, so there is no server that could keep a copy. Your original file stays where you picked it from.',
     heroNoteLink: { href: '/private-process/', label: 'How that works →' },
@@ -167,7 +181,7 @@ export const PAGES: PageContent[] = [
     path: '/how-to-open-cbz/',
     title: 'How to Open a CBZ File on Windows, Mac, iPhone, and Android',
     description:
-      'A friend sends you a .cbz and double-clicking does nothing. Open it in a browser tab, on Windows, Mac, iPhone, or Android, and flip the page direction when a manga volume reads backwards.',
+      'Double-clicking a .cbz does nothing. Open a CBZ file in your browser on Windows, Mac, iPhone, or Android, and flip the page direction for manga.',
     h1: 'How to open a CBZ file',
     eyebrow: 'Step-by-step guide',
     lead: 'It is late, a friend drops a .cbz into the chat, and the file just sits there. Double-clicking does nothing, and there is no comic app on this laptop.',
@@ -286,7 +300,7 @@ export const PAGES: PageContent[] = [
     path: '/cbz-vs-cbr/',
     title: 'CBZ vs CBR vs CB7: What Is the Difference?',
     description:
-      'Two files from the same series, one opens and one does not. CBZ is ZIP, CBR is RAR, CB7 is 7z. What changes in practice, why browsers only read ZIP, and how to convert a CBR.',
+      'CBZ is ZIP, CBR is RAR, CB7 is 7z. What the container changes in practice, why browsers only read ZIP, and how to convert a CBR to CBZ.',
     h1: 'CBZ vs CBR vs CB7',
     eyebrow: 'Format comparison',
     lead: 'A .cbr lands in your downloads folder and the icon stays blank. The .cbz from the same series opens fine, and in the file list the two look exactly alike.',
@@ -416,7 +430,7 @@ export const PAGES: PageContent[] = [
     path: '/what-is-a-cbz-file/',
     title: 'What Is a CBZ File? Structure, Contents, and How to Open One',
     description:
-      'A .cbz is a ZIP archive of comic page images in reading order. What is inside, how to check the file really is one, which readers open it, and the problems that look like a broken file.',
+      'A CBZ file is a ZIP archive of comic page images in reading order. What is inside, how to check the file really is one, and which readers open it.',
     h1: 'What is a CBZ file?',
     eyebrow: 'File basics',
     lead: 'A .cbz is a ZIP archive of comic page images with a comic-specific extension.',
@@ -437,6 +451,14 @@ export const PAGES: PageContent[] = [
           'ComicInfo.xml, an optional metadata file with the series name, volume or issue number, page count, and reading direction. A reader may use it to fill a library entry.',
           'Optional folders, one per chapter or per volume. The format does not require a flat layout.',
         ],
+        figure: {
+          src: '/figures/cbz-archive-structure.svg',
+          alt: 'A comic.cbz archive holding page images 001.jpg to 004.jpg in reading order, plus an optional ComicInfo.xml file',
+          caption:
+            'The container is a ZIP: numbered page images in the order they should be read, with ComicInfo.xml as optional metadata.',
+          width: 640,
+          height: 360,
+        },
         note: {
           title: 'ComicInfo.xml is optional, and often missing',
           paragraphs: [
@@ -558,7 +580,7 @@ export const PAGES: PageContent[] = [
     path: '/how-to-make-a-cbz-file/',
     title: 'How to Make a CBZ File from Images or a Folder',
     description:
-      'A folder of 120 scans and one file to send. Fix the page names, pack the images rather than the folder, choose Store, skip the password, and test the archive before it goes out.',
+      'How to make a CBZ file from a folder of scans: fix the page names, pack the images rather than the folder, choose Store, and test it before sending.',
     h1: 'How to make a CBZ file',
     eyebrow: 'Packing guide',
     lead: 'A folder of scans sits on your desktop, 120 images named scan_001.jpg upward, and the scanner slipped in two names that sort in the wrong place. You want one file that opens at page one and turns to the end.',
@@ -678,7 +700,7 @@ export const PAGES: PageContent[] = [
     path: '/cbz-file-wont-open/',
     title: 'CBZ File Won’t Open? Causes and Fixes',
     description:
-      'Double-clicking does nothing, or the reader calls the archive invalid. Check the download size, the file header, the index at the end, encryption, and the image formats inside.',
+      'CBZ file won’t open? Check the download size, the file header, the index at the end, encryption, and the image formats inside.',
     h1: 'Why a CBZ file will not open',
     eyebrow: 'Troubleshooting',
     lead: 'You finally get the volume you have been waiting for. Double-click, and either nothing happens or the spinner sits at zero. Most of the time the archive is fine, and one small thing is in the way.',
@@ -988,6 +1010,25 @@ export const PAGES: PageContent[] = [
           'WebP, GIF, AVIF, BMP pages, and JPEGs with an EXIF orientation tag: re-encoded once as JPEG at quality 92.',
           'Page order follows a natural sort of the image file names, the same order the reader uses.',
         ],
+        figure: {
+          src: '/figures/cbz-to-pdf-flow.svg',
+          alt: 'A CBZ archive is opened inside a browser tab and written out as a PDF, with no upload',
+          caption:
+            'The archive never leaves the page: it is opened, decoded, and written into a PDF inside this tab.',
+          width: 720,
+          height: 300,
+        },
+      },
+      {
+        heading: 'A ZIP that contains several CBZ books',
+        paragraphs: [
+          'Collections are common: a series arrives as one archive with a CBZ per volume inside. The converter opens the outer archive one level, lists every CBZ or ZIP inside as a separate book, and converts each one on its own.',
+          'Nothing is merged. Every book becomes its own PDF, and the finished files arrive together in one ZIP. Only one level is opened: a book that is itself a collection stops with a message that says so, and a RAR or 7z archive inside stops with one that names it, because a browser cannot open those formats.',
+        ],
+        bullets: [
+          'The batch stops at 20 books; anything beyond that is reported as skipped instead of disappearing silently.',
+          'Each book keeps its own page numbering, so a failure in one never shifts the pages of another.',
+        ],
       },
       {
         heading: 'Offline use',
@@ -1007,8 +1048,16 @@ export const PAGES: PageContent[] = [
       {
         heading: 'When a conversion fails',
         paragraphs: [
-          'Encrypted archives are rejected up front. An archive with no page images is rejected with a message that names the likely cause: an unsupported page format or empty files. An archive that holds other archives is unpacked one level, and each book inside is converted on its own; only RAR and 7z contents are refused, because a browser cannot open them. A page that cannot be decoded is skipped and reported in a notice once the PDF is ready; only a run where every page fails stops with an error. Running out of memory, which usually takes hundreds of very large pages, is reported as a memory error; closing other tabs or splitting the archive is the practical fix.',
-          'Cancel stops the run between pages and discards the partial PDF. Nothing is downloaded and no temporary file is left behind.',
+          'Every failure names what the converter did, what it found, and what you can do next; you never get a bare "conversion failed".',
+          'File level: a file whose header is not ZIP stops immediately with a note to check that the download finished; a RAR or 7z renamed to .cbz is named as such, because the extension does not help and the pages have to be extracted and saved as CBZ first; an encrypted archive is refused before any work starts, with a note to remove the password in an archive tool.',
+          'Collections: when the inner files are RAR or 7z the browser cannot open them, so the type is named and you are asked to extract them and save them as CBZ or ZIP; when a book inside is itself a collection, the run stops after the one level it opened and tells you to take the CBZ out of it and drop it in again; when every CBZ inside refuses to open, they are reported as damaged or encrypted, with the advice to open them one by one and find the broken one.',
+          'Pages: "no usable images" covers three different causes: TIF or PSD pages that a browser cannot decode; archives that hold only empty files, macOS ._ sidecars or system files; and archives with no image entries at all. Each gets its own explanation.',
+          'Running out of memory can happen while unpacking an oversized page, unpacking, decoding, re-encoding, building the PDF or writing it; the message says which step ran out, and the fix is closing other tabs or splitting the archive.',
+        ],
+        bullets: [
+          'A page that fails to decode is skipped and the PDF is still written; a notice after the run says how many pages were left out. Only a book where every page fails stops with an error, and that usually means the file is corrupt: try another copy.',
+          'One failed book in a batch does not stop the others: the successful ones download, and each failure is listed with its own reason.',
+          'Cancel takes effect between pages and discards the partial PDF: nothing is downloaded and no temporary file is left behind.',
         ],
       },
     ],
@@ -1171,7 +1220,7 @@ export const PAGES: PageContent[] = [
     path: '/about/',
     title: 'About CBZ Reader - Who Builds It and What It Leaves Out',
     description:
-      'An independent, single-purpose tool for opening and converting comic archives. Who builds it, how it is funded, what it deliberately leaves out, and what changed when.',
+      'An independent, single-purpose tool for opening and converting comic archives: who builds it, how it is funded, and what it deliberately leaves out.',
     h1: 'About this site',
     eyebrow: 'Who runs this',
     lead: 'CBZ Reader is a small independent tool with one job: open a comic archive you already own, in a browser tab, without sending it anywhere.',

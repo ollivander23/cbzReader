@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" role="img">
+  <rect width="640" height="360" fill="#f4f7f8"/>
+  <rect x="40" y="36" width="560" height="288" fill="#ffffff" stroke="#101418" stroke-width="2"/>
+  <rect x="40" y="36" width="560" height="48" fill="#101418"/>
+  <text x="60" y="67" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" fill="#f4f7f8">comic.cbz</text>
+  <text x="560" y="66" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" letter-spacing="2" fill="#f4f7f8" opacity="0.7">ZIP</text>
+
+  <line x1="40" y1="128" x2="600" y2="128" stroke="#c3ccd2" stroke-width="1"/>
+  <line x1="40" y1="172" x2="600" y2="172" stroke="#c3ccd2" stroke-width="1"/>
+  <line x1="40" y1="216" x2="600" y2="216" stroke="#c3ccd2" stroke-width="1"/>
+  <line x1="40" y1="260" x2="600" y2="260" stroke="#c3ccd2" stroke-width="1"/>
+
+  <text x="62" y="111" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" fill="#5b6870">1</text>
+  <text x="96" y="111" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#101418">001.jpg</text>
+  <text x="62" y="155" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" fill="#5b6870">2</text>
+  <text x="96" y="155" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#101418">002.jpg</text>
+  <text x="62" y="199" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" fill="#5b6870">3</text>
+  <text x="96" y="199" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#101418">003.jpg</text>
+  <text x="62" y="243" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" fill="#5b6870">4</text>
+  <text x="96" y="243" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#101418">004.jpg</text>
+
+  <rect x="57" y="273" width="11" height="11" fill="none" stroke="#9fabb2" stroke-width="1.5" stroke-dasharray="3 3"/>
+  <text x="96" y="287" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#5b6870">ComicInfo.xml</text>
+</svg>

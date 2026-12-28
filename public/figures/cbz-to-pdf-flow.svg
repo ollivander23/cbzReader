@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" width="720" height="300" role="img">
+  <rect width="720" height="300" fill="#f4f7f8"/>
+
+  <rect x="30" y="80" width="180" height="150" fill="#ffffff" stroke="#101418" stroke-width="2"/>
+  <rect x="30" y="80" width="180" height="34" fill="#101418"/>
+  <text x="44" y="102" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" fill="#f4f7f8">comic.cbz</text>
+  <rect x="48" y="132" width="44" height="64" fill="none" stroke="#9fabb2" stroke-width="1.5"/>
+  <rect x="98" y="132" width="44" height="64" fill="none" stroke="#9fabb2" stroke-width="1.5"/>
+  <rect x="148" y="132" width="44" height="64" fill="none" stroke="#9fabb2" stroke-width="1.5"/>
+  <line x1="56" y1="150" x2="84" y2="150" stroke="#c3ccd2" stroke-width="1.5"/>
+  <line x1="106" y1="150" x2="134" y2="150" stroke="#c3ccd2" stroke-width="1.5"/>
+  <line x1="156" y1="150" x2="184" y2="150" stroke="#c3ccd2" stroke-width="1.5"/>
+  <line x1="56" y1="162" x2="84" y2="162" stroke="#c3ccd2" stroke-width="1.5"/>
+  <line x1="106" y1="162" x2="134" y2="162" stroke="#c3ccd2" stroke-width="1.5"/>
+  <line x1="156" y1="162" x2="184" y2="162" stroke="#c3ccd2" stroke-width="1.5"/>
+
+  <line x1="222" y1="155" x2="250" y2="155" stroke="#101418" stroke-width="2"/>
+  <path d="M250 149 L262 155 L250 161 Z" fill="#101418"/>
+
+  <rect x="274" y="66" width="200" height="188" fill="#ffffff" stroke="#101418" stroke-width="2"/>
+  <rect x="286" y="48" width="96" height="18" fill="#101418"/>
+  <circle cx="374" cy="150" r="34" fill="none" stroke="#101418" stroke-width="2"/>
+  <path d="M366 150 v-9 a8 8 0 0 1 16 0 v9" fill="none" stroke="#101418" stroke-width="2"/>
+  <rect x="360" y="150" width="28" height="22" fill="#101418"/>
+
+  <line x1="486" y1="155" x2="514" y2="155" stroke="#101418" stroke-width="2"/>
+  <path d="M514 149 L526 155 L514 161 Z" fill="#101418"/>
+
+  <rect x="538" y="80" width="152" height="150" fill="#ffffff" stroke="#101418" stroke-width="2"/>
+  <rect x="538" y="80" width="152" height="34" fill="#101418"/>
+  <text x="552" y="102" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" fill="#f4f7f8">comic.pdf</text>
+  <rect x="562" y="132" width="104" height="80" fill="none" stroke="#9fabb2" stroke-width="1.5"/>
+  <line x1="574" y1="150" x2="654" y2="150" stroke="#c3ccd2" stroke-width="1.5"/>
+  <line x1="574" y1="164" x2="654" y2="164" stroke="#c3ccd2" stroke-width="1.5"/>
+  <line x1="574" y1="178" x2="654" y2="178" stroke="#c3ccd2" stroke-width="1.5"/>
+  <line x1="574" y1="192" x2="620" y2="192" stroke="#c3ccd2" stroke-width="1.5"/>
+</svg>
