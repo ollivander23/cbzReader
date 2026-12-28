@@ -4,6 +4,7 @@
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
+import os from 'node:os'
 import path from 'node:path'
 import puppeteer from 'puppeteer-core'
 import { PDFDocument } from 'pdf-lib'
@@ -13,8 +14,10 @@ const root = path.resolve(import.meta.dirname, '..')
 const port = Number(process.env.CONVERT_PORT || 5201)
 const base = `http://localhost:${port}/`
 // A fresh directory per run: Windows keeps a handle on the previous PDF for a
-// moment, and deleting a locked directory would fail the whole check.
-const downloadDir = path.join(root, 'test/.cache/convert-downloads', String(Date.now()))
+// moment, and deleting a locked directory would fail the whole check. It sits
+// outside the project because Vite watches the root, and a locked
+// `.crdownload` there crashes the file watcher mid-run.
+const downloadDir = path.join(os.tmpdir(), 'cbz-convert-downloads', String(Date.now()))
 // Original size keeps the image's physical size: 96 CSS DPI -> 72 PDF points.
 const PX_TO_PT = 0.75
 const close = (a, b) => Math.abs(a - b) < 0.01
@@ -257,7 +260,7 @@ try {
   await page.waitForSelector('.conv__error', { timeout: 20_000 })
   const cbrError = await page.$eval('.conv__error', (element) => element.textContent ?? '')
   assert(
-    cbrError.includes('CBR (RAR) archives are not supported'),
+    cbrError.includes('RAR (CBR)') && cbrError.includes('save them as a CBZ'),
     `CBR error is not specific: ${cbrError}`,
   )
 

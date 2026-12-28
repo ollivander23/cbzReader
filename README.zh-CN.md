@@ -28,12 +28,15 @@ CBZ Reader 在浏览器标签页里打开你磁盘上的 `.cbz`——可以阅�
 ## 把 CBZ 转成 PDF
 
 - 在同一个标签页里生成 PDF，可选原始像素尺寸或适配 A4，不裁切页面。
+- 一本或二十本：一次挑多个压缩包（最多 20 个文件、合计 2 GB），会打包成一个 ZIP，每本一个 PDF，页面不会合并。
+- 手上是整卷合集？直接拖那个 ZIP，里面的每一本 CBZ 都会被列出来、逐本转换、再打包给你。
 - JPEG 页面按原样嵌入；PNG 页面无损嵌入。
-- 逐页显示进度，并可随时取消。
+- 逐页显示进度，随时可取消。某一页解不开会被跳过而不是整体失败——PDF 照样给你，完成提示里会说明跳过了几页。
 
 ## 限制
 
 - 不支持 CBR（RAR）和 CB7（7z）。请先转成 CBZ；格式差异见 [CBZ vs CBR 对比](https://cbzreader.mavi.help/cbz-vs-cbr/)。
+- 合集只展开一层；里面的 RAR 和 7z 会被拒绝，浏览器打不开这两种格式。
 - 长边超过 4096 px 或超过 1200 万像素的页面在阅读时会被降采样，因此 3000×4500 的扫描件放大后可能偏软。
 - 只在 Safari 18（iPhone 16e）和 Android Chrome 上测试过；iOS 的文件导入、手势和超大压缩包仍有尚未验证的边角情况。
 
@@ -50,7 +53,7 @@ npm run build     # 类型检查、构建并预渲染
 npm run preview   # 预览生产构建
 ```
 
-可选的检查（需已安装 Edge 或 Chrome）：`npm run test:e2e`、`npm run test:offline`、`npm run test:convert`。
+可选的检查（需已安装 Edge 或 Chrome）：`npm run test:e2e`、`npm run test:offline`、`npm run test:convert`。设置 `CBZ_SAMPLE=<路径>` 可以让 `test:convert` 跑你自己的压缩包，而不是内置样本。
 
 `npm run samples` 会生成测试用的本地压缩包，写到 `test/.cache/samples`（已被 git 忽略）。
 

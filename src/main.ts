@@ -119,25 +119,25 @@ function wireStaticConverter(): void {
   const input = host.querySelector<HTMLInputElement>('input[type="file"]')
   if (!button || !input) return
 
-  const start = (file: File): void => {
+  const start = (files: File[]): void => {
     // The mounted app replaces this markup and handles drops itself.
     if (host.dataset.mounted === 'true') return
-    void import('./convert/mount').then(({ mountConverter }) => mountConverter(host, file))
+    void import('./convert/mount').then(({ mountConverter }) => mountConverter(host, files))
   }
 
   button.addEventListener('click', () => input.click())
 
   input.addEventListener('change', () => {
-    const file = input.files?.[0]
-    if (file) start(file)
+    const files = Array.from(input.files ?? [])
+    if (files.length > 0) start(files)
   })
 
   host.addEventListener('dragover', (event) => event.preventDefault())
 
   host.addEventListener('drop', (event) => {
     event.preventDefault()
-    const file = event.dataTransfer?.files?.[0]
-    if (file) start(file)
+    const files = Array.from(event.dataTransfer?.files ?? [])
+    if (files.length > 0) start(files)
   })
 }
 

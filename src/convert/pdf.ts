@@ -35,6 +35,20 @@ export type ConvertReason =
 export type PageSize = 'original' | 'a4'
 
 /**
+ * The step a failed conversion stopped at, reported for failures whose reason
+ * is too coarse to act on: "memory" while reading an entry, decoding a page,
+ * or writing the PDF each has a different remedy.
+ */
+export type ConvertStage =
+  | 'entry-size'
+  | 'entry-read'
+  | 'decode'
+  | 'encode'
+  | 'document'
+  | 'write'
+  | 'other'
+
+/**
  * Anonymous facts about the uploaded archive, attached to every failure that
  * happens after the central directory is read. Entry names never leave the
  * device; only extensions, counts and two booleans do.
@@ -48,6 +62,10 @@ export interface ConvertDiagnostics {
   encrypted: number
   /** Top three extensions, e.g. "tif:120,zip:1". */
   ext: string
+  /** The most common extension on its own, e.g. "tif". */
+  top: string
+  /** The most common archive extension inside the archive, e.g. "rar". */
+  nested?: string
   imageLike: boolean
   nestedArchive: boolean
 }
@@ -55,11 +73,30 @@ export interface ConvertDiagnostics {
 export class ConversionError extends Error {
   readonly reason: ConvertReason
   diagnostics?: ConvertDiagnostics
+  /**
+   * Where the run died. "memory" and "unknown" cover several very different
+   * causes, and the fix differs, so the failing step is reported alongside.
+   */
+  stage?: ConvertStage
+  /**
+   * A fact the copy needs to be specific: the container that was found
+   * ("rar", "7z"), the archive extension inside a collection ("rar"), or the
+   * declared size of an oversized page.
+   */
+  detail?: string
 
-  constructor(reason: ConvertReason, message: string, diagnostics?: ConvertDiagnostics) {
+  constructor(
+    reason: ConvertReason,
+    message: string,
+    diagnostics?: ConvertDiagnostics,
+    stage?: ConvertStage,
+    detail?: string,
+  ) {
     super(message)
     this.reason = reason
     this.diagnostics = diagnostics
+    this.stage = stage
+    this.detail = detail
   }
 }
 
@@ -103,6 +140,40 @@ function notZipMessage(fileName: string): string {
 
 // The three most common extensions in the archive, e.g. "tif:120,zip:1".
 // Extensions alone explain most "no images" reports without shipping names.
+function topExtension(entries: ZipEntry[], pattern?: RegExp): string {
+  const counts = new Map<string, number>()
+  for (const entry of entries) {
+    if (entry.directory) continue
+    if (pattern && !pattern.test(entry.filename)) continue
+    const ext = extensionOf(baseName(entry.filename))
+    if (ext) counts.set(ext, (counts.get(ext) ?? 0) + 1)
+  }
+  let best = ''
+  let bestCount = 0
+  for (const [ext, count] of counts) {
+    if (count > bestCount) {
+      best = ext
+      bestCount = count
+    }
+  }
+  return best
+}
+
+/**
+ * Identified by the first bytes, not by the name: a CBR renamed to .cbz must
+ * still be reported as RAR, and that is what the message then says.
+ */
+async function containerKind(file: Blob): Promise<'rar' | '7z' | 'other'> {
+  try {
+    const head = new Uint8Array(await file.slice(0, 8).arrayBuffer())
+    if (head[0] === 0x52 && head[1] === 0x61 && head[2] === 0x72 && head[3] === 0x21) return 'rar'
+    if (head[0] === 0x37 && head[1] === 0x7a && head[2] === 0xbc && head[3] === 0xaf) return '7z'
+  } catch {
+    // An unreadable head is reported as an unknown container.
+  }
+  return 'other'
+}
+
 function extensionSummary(entries: ZipEntry[]): string {
   const counts = new Map<string, number>()
   for (const entry of entries) {
@@ -229,6 +300,8 @@ async function transcodeToJpeg(
     throw new ConversionError(
       'unknown',
       'One of the pages is not an image this browser can decode. Re-pack the archive with JPG or PNG pages.',
+      undefined,
+      'decode',
     )
   }
 
@@ -237,6 +310,8 @@ async function transcodeToJpeg(
     throw new ConversionError(
       'unknown',
       'One of the pages has no pixel dimensions, so it cannot be placed on a PDF page.',
+      undefined,
+      'decode',
     )
   }
 
@@ -249,7 +324,12 @@ async function transcodeToJpeg(
   const context = canvas.getContext('2d')
   if (!context) {
     bitmap.close()
-    throw new ConversionError('memory', 'The browser ran out of memory while preparing a page.')
+    throw new ConversionError(
+      'memory',
+      'The browser ran out of memory while preparing a page.',
+      undefined,
+      'decode',
+    )
   }
   // JPEG has no alpha channel: without a white base, transparent areas of a GIF
   // or WebP page come out black in the PDF.
@@ -268,10 +348,76 @@ async function transcodeToJpeg(
     throw new ConversionError(
       'memory',
       'The browser could not encode a page. Very large pages can exhaust memory; try closing other tabs and converting again.',
+      undefined,
+      'encode',
     )
   }
 
   return { data: new Uint8Array(await jpeg.arrayBuffer()), width, height }
+}
+
+// A collection ("second packing") is opened one level, and only far enough to
+// fill a batch: a ZIP with two hundred books inside must not be unzipped whole.
+const MAX_NESTED_BOOKS = 20
+
+/**
+ * Detects a collection: a ZIP whose entries are CBZ/ZIP books instead of pages.
+ * Browsers can open those inner archives, so they are unpacked one level here
+ * instead of rejecting a file the visitor reasonably expects to work.
+ *
+ * Returns null for an ordinary comic, for a collection whose inner archives the
+ * browser cannot read (RAR, 7z), or when the file cannot be opened at all — the
+ * normal conversion path then reports the specific reason.
+ */
+export interface ExpandedCollection {
+  /** The books found inside the collection, in archive order. */
+  books: File[]
+  /** Inner archives that were left alone (RAR, 7z, encrypted). */
+  skipped: number
+}
+
+export async function expandNestedArchive(file: File): Promise<ExpandedCollection | null> {
+  let reader: ZipReader<unknown>
+  try {
+    reader = new ZipReader(new BlobReader(file))
+  } catch {
+    return null
+  }
+
+  const usableEntry = (entry: ZipEntry): boolean =>
+    !entry.directory &&
+    !SKIP_RE.test(entry.filename) &&
+    !baseName(entry.filename).startsWith('._') &&
+    entry.uncompressedSize !== 0
+
+  try {
+    const entries = (await reader.getEntries()) as unknown as ZipEntry[]
+
+    // A normal comic, or a collection that also carries pages: pages win.
+    if (entries.some((entry) => usableEntry(entry) && IMAGE_RE.test(entry.filename))) return null
+
+    const inner = entries.filter(
+      (entry) => usableEntry(entry) && /\.(cbz|zip)$/i.test(entry.filename) && !entry.encrypted,
+    )
+    const otherArchives = entries.filter(
+      (entry) => usableEntry(entry) && NESTED_ARCHIVE_RE.test(entry.filename),
+    ).length
+    if (inner.length === 0) return null
+
+    const books: File[] = []
+    for (const entry of inner.slice(0, MAX_NESTED_BOOKS)) {
+      const bytes = await entry.getData<Uint8Array>(new Uint8ArrayWriter())
+      books.push(new File([bytes], baseName(entry.filename), { type: 'application/zip' }))
+    }
+    if (books.length === 0) return null
+    // RAR/7z, encrypted members and books past the cap are counted so the panel
+    // can say they were left out instead of dropping them silently.
+    return { books, skipped: Math.max(0, otherArchives - books.length) }
+  } catch {
+    return null
+  } finally {
+    await reader.close().catch(() => undefined)
+  }
 }
 
 export async function convertCbzToPdf(
@@ -284,15 +430,17 @@ export async function convertCbzToPdf(
     reason: ConvertReason,
     message: string,
     diagnostics: ConvertDiagnostics | undefined = archiveDiagnostics,
+    stage?: ConvertStage,
+    detail?: string,
   ): never => {
-    throw new ConversionError(reason, message, diagnostics)
+    throw new ConversionError(reason, message, diagnostics, stage, detail)
   }
 
   let reader: ZipReader<unknown>
   try {
     reader = new ZipReader(new BlobReader(file))
   } catch {
-    return fail('not-zip', notZipMessage(file.name))
+    return fail('not-zip', notZipMessage(file.name), undefined, undefined, await containerKind(file))
   }
 
   let entries: ZipEntry[]
@@ -300,7 +448,7 @@ export async function convertCbzToPdf(
     entries = (await reader.getEntries()) as unknown as ZipEntry[]
   } catch {
     await reader.close().catch(() => undefined)
-    return fail('not-zip', notZipMessage(file.name))
+    return fail('not-zip', notZipMessage(file.name), undefined, undefined, await containerKind(file))
   }
 
   // AppleDouble sidecars (._001.jpg) match the image extension and would ship as
@@ -323,6 +471,8 @@ export async function convertCbzToPdf(
     usable: imageEntries.length,
     encrypted: entries.filter((entry) => !entry.directory && entry.encrypted).length,
     ext: extensionSummary(entries),
+    top: topExtension(entries),
+    nested: topExtension(entries, NESTED_ARCHIVE_RE) || undefined,
     imageLike: entries.some(
       (entry) => !entry.directory && OFF_WHITELIST_IMAGE_RE.test(entry.filename),
     ),
@@ -348,6 +498,9 @@ export async function convertCbzToPdf(
     return fail(
       'no-images',
       `No page images were found in this archive. It contains ${entries.length} entr${entries.length === 1 ? 'y' : 'ies'}, but none of them are JPG, PNG, WebP, GIF, AVIF or BMP files.`,
+      undefined,
+      undefined,
+      archiveDiagnostics?.nested,
     )
   }
 
@@ -362,6 +515,8 @@ export async function convertCbzToPdf(
     return fail(
       isOutOfMemory(error) ? 'memory' : 'unknown',
       'The PDF document could not be created. Close other tabs and try again.',
+      archiveDiagnostics,
+      'document',
     )
   }
 
@@ -383,6 +538,9 @@ export async function convertCbzToPdf(
         throw new ConversionError(
           'memory',
           `Page ${index + 1} ("${entry.filename}") claims ${Math.round(declaredSize / (1024 * 1024))} MB uncompressed, which is too large to embed in a browser tab. Split the archive, or use a desktop converter.`,
+          undefined,
+          'entry-size',
+          String(Math.round(declaredSize / (1024 * 1024))),
         )
       }
 
@@ -394,6 +552,8 @@ export async function convertCbzToPdf(
           throw new ConversionError(
             'memory',
             `Page ${index + 1} of "${entry.filename}" could not be read: the browser ran out of memory.`,
+            undefined,
+            'entry-read',
           )
         }
         // A damaged entry belongs to this page only; the rest of the book still
@@ -407,6 +567,9 @@ export async function convertCbzToPdf(
         throw new ConversionError(
           'memory',
           `Page ${index + 1} ("${entry.filename}") is ${Math.round(bytes.length / (1024 * 1024))} MB, which is too large to embed in a browser tab. Split the archive, or use a desktop converter.`,
+          undefined,
+          'entry-size',
+          String(Math.round(bytes.length / (1024 * 1024))),
         )
       }
 
@@ -446,6 +609,8 @@ export async function convertCbzToPdf(
           throw new ConversionError(
             'memory',
             `The browser ran out of memory on page ${index + 1}. Try a smaller archive or close other tabs.`,
+            undefined,
+            'decode',
           )
         }
         // A JPEG the library cannot parse (rare) is re-encoded once.
@@ -522,6 +687,7 @@ export async function convertCbzToPdf(
         'memory',
         'The browser ran out of memory while writing the PDF. Try a smaller archive, or close other tabs and try again.',
         archiveDiagnostics,
+        'write',
       )
     }
     throw new ConversionError(
@@ -530,6 +696,7 @@ export async function convertCbzToPdf(
         ? `Conversion failed: ${error.message}`
         : 'Conversion failed for an unknown reason.',
       archiveDiagnostics,
+      'other',
     )
   } finally {
     await reader.close().catch(() => undefined)

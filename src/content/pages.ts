@@ -951,10 +951,10 @@ export const PAGES: PageContent[] = [
     path: '/cbz-to-pdf/',
     title: 'CBZ to PDF Converter - No Upload, Runs in Your Browser',
     description:
-      'Convert a CBZ comic to PDF in your browser without uploading it. JPEG pages are copied unchanged, and pages keep their original size or fit A4.',
+      'Convert one CBZ comic or a whole batch to PDF in your browser without uploading. JPEG pages are copied unchanged, and pages keep their original size or fit A4.',
     h1: 'Convert CBZ to PDF without uploading',
     eyebrow: 'CBZ to PDF',
-    lead: 'Pick a .cbz file and get a PDF back without a round trip to a server. The archive is unpacked and the PDF is assembled in this tab, so the pages never leave your device.',
+    lead: 'Pick one .cbz file or several and get PDFs back without a round trip to a server. The archives are unpacked and the PDFs are assembled in this tab, one book at a time, so the pages never leave your device.',
     converter: true,
     trust: ['No upload', 'JPEG pages copied as-is', 'Original size or A4', 'Works offline'],
     schema: 'app',
@@ -962,6 +962,8 @@ export const PAGES: PageContent[] = [
       'Convert a CBZ archive to PDF in the browser',
       'JPEG pages embedded without re-encoding',
       'Original image size or A4 pages',
+      'Convert up to 20 CBZ files in one batch',
+      'Open a collection that holds several CBZ files',
       'No upload and no account',
       'Cancelable conversion with specific error messages',
     ],
@@ -1005,7 +1007,7 @@ export const PAGES: PageContent[] = [
       {
         heading: 'When a conversion fails',
         paragraphs: [
-          'Encrypted archives are rejected up front. An archive with no page images is rejected with a message that names the likely cause: an unsupported page format, a nested archive, or empty files. A page that cannot be decoded is skipped and reported in a notice once the PDF is ready; only a run where every page fails stops with an error. Running out of memory, which usually takes hundreds of very large pages, is reported as a memory error; closing other tabs or splitting the archive is the practical fix.',
+          'Encrypted archives are rejected up front. An archive with no page images is rejected with a message that names the likely cause: an unsupported page format or empty files. An archive that holds other archives is unpacked one level, and each book inside is converted on its own; only RAR and 7z contents are refused, because a browser cannot open them. A page that cannot be decoded is skipped and reported in a notice once the PDF is ready; only a run where every page fails stops with an error. Running out of memory, which usually takes hundreds of very large pages, is reported as a memory error; closing other tabs or splitting the archive is the practical fix.',
           'Cancel stops the run between pages and discards the partial PDF. Nothing is downloaded and no temporary file is left behind.',
         ],
       },
@@ -1019,7 +1021,12 @@ export const PAGES: PageContent[] = [
       {
         question: 'Can I convert several CBZ files at once?',
         answer:
-          'No. One archive at a time keeps memory bounded and makes cancellation predictable. Start the next file after the first PDF has downloaded.',
+          'Yes, up to 20 files or 2 GB in one batch, converted one after another. Each book becomes its own PDF, so page numbers never shift between books. Two or more successful files arrive as a single ZIP (comics-pdf.zip); pages from different comics are never merged into one document. If a file in the batch fails, the rest still download and the failure is named on screen.',
+      },
+      {
+        question: 'What if my ZIP contains several CBZ files?',
+        answer:
+          'It is treated as a collection: the outer archive is unpacked one level, every CBZ or ZIP inside is listed as a separate book, converted on its own, and delivered as one ZIP of PDFs. Only one level is opened, and RAR or 7z contents are refused because a browser cannot open them.',
       },
       {
         question: 'What happens with a password-protected archive?',
@@ -1189,7 +1196,7 @@ export const PAGES: PageContent[] = [
           'CBR and CB7 input: browsers ship no RAR or 7z decoder.',
           'OCR and text layers: PDF output is images, so nothing is selectable.',
           'Accounts, sync, cloud libraries: progress stays in this browser.',
-          'Batch conversion: one archive at a time keeps memory bounded and Cancel meaningful.',
+          'Merging a batch into one PDF: each comic keeps its own PDF, and only one archive is unpacked at a time so memory stays bounded.',
         ],
       },
       {

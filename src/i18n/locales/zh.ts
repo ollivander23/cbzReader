@@ -83,16 +83,18 @@ export const zhCbzToPdf: PageContent = {
   path: '/zh/cbz-to-pdf/',
   title: 'CBZ 转 PDF - 不上传，在浏览器里完成',
   description:
-    '在浏览器里把 CBZ 漫画转成 PDF，文件不上传。JPEG 页面原样嵌入，可选原始尺寸或适配 A4。',
+    '在浏览器里把一本或多本 CBZ 漫画转成 PDF，文件不上传。JPEG 页面原样嵌入，可选原始尺寸或适配 A4。',
   h1: '不上传，把 CBZ 转成 PDF',
   eyebrow: 'CBZ 转 PDF',
-  lead: '选一个 .cbz 文件，直接拿到 PDF，不用往返服务器。压缩包在这个标签页里解压，PDF 也在这里生成，页面从不离开你的设备。',
+  lead: '选一个或几个 .cbz 文件，逐本拿到 PDF，不用往返服务器。压缩包在这个标签页里解压，PDF 也在这里生成，页面从不离开你的设备。',
   converter: true,
   schema: 'app',
   schemaFeatures: [
     '在浏览器里把 CBZ 压缩包转成 PDF',
     'JPEG 页面不重新编码，原样嵌入',
     '可选原始尺寸或 A4 页面',
+    '一次最多转换 20 本 CBZ',
+    '能打开装有多本 CBZ 的合集',
     '不上传，也不需要账号',
     '可取消的转换，错误信息具体',
   ],
@@ -136,7 +138,7 @@ export const zhCbzToPdf: PageContent = {
     {
       heading: '转换失败的时候',
       paragraphs: [
-        '加密压缩包会在开头就被拒绝；没有页面图片的压缩包也会被拒绝，提示会说明最可能的原因（页面格式不支持、包里套了包，或全是空文件）；某一页解码失败会被跳过，转换完成后在弹框里告诉你跳过了几页，只有每一页都失败时才会停下报错；内存不足（通常要几百页超大页面才会发生）会报告为内存错误，实际办法是关掉其他标签页或把压缩包拆小。',
+        '加密压缩包会在开头就被拒绝；没有页面图片的压缩包也会被拒绝，提示会说明最可能的原因（页面格式不支持，或全是空文件）；如果包里装的是其他压缩包，会自动解开一层、把里面的每本单独转换，只有 RAR 和 7z 内层会被拒绝（浏览器打不开）；某一页解码失败会被跳过，转换完成后在弹框里告诉你跳过了几页，只有每一页都失败时才会停下报错；内存不足（通常要几百页超大页面才会发生）会报告为内存错误，实际办法是关掉其他标签页或把压缩包拆小。',
         '取消会在页面之间生效，并丢弃不完整的 PDF：不会下载任何东西，也不会留下临时文件。',
       ],
     },
@@ -150,7 +152,12 @@ export const zhCbzToPdf: PageContent = {
     {
       question: '能一次转换多个 CBZ 吗？',
       answer:
-        '不能。一次一个压缩包可以让内存占用可控、取消操作可预期。等第一个 PDF 下载完，再开始下一个。',
+        '可以，一次最多 20 个文件或合计 2 GB，逐本转换。每本都会生成独立的 PDF，页序不会串到别本；两本及以上会打包成一个 ZIP（comics-pdf.zip），不同漫画的页面不会合并成一份文档。批量里某个文件失败时，其余文件照常下载，失败的文件名会列在弹框里。',
+    },
+    {
+      question: '我的包里装的是多本 CBZ，能转吗？',
+      answer:
+        '能。这种合集会被自动解开一层：里面的每个 CBZ 或 ZIP 都作为一本单独列出、单独转换，最后打包成一个 ZIP；页面不会合并成一份文档。只解开一层，内层是 RAR 或 7z 时仍然会被拒绝，因为浏览器打不开它们。',
     },
     {
       question: '带密码的压缩包会怎样？',
@@ -314,9 +321,9 @@ export default {
   convert: {
     kicker: 'CBZ → PDF',
     title: '把 CBZ 转成 PDF',
-    lead: '把 .cbz 文件拖到这里，或从设备中选择。压缩包在这个标签页里解压，PDF 也在这里生成。',
+    lead: '把一个或多个 .cbz 文件拖到这里，或从设备中选择。每个压缩包都在这个标签页里解压，逐本转换。',
     choose: '选择 CBZ 文件',
-    chooseAria: '选择要转换的 CBZ 文件',
+    chooseAria: '选择要转换的一个或多个 CBZ 文件',
     fine: '不会上传。JPEG 页面不重新编码，直接嵌入。',
     ready: '可以开始转换',
     pageSize: '页面尺寸',
@@ -330,6 +337,10 @@ export default {
     working: '正在转换',
     building: '正在生成 PDF…',
     reading: '正在读取压缩包',
+    unpacking: '正在展开合集…',
+    expandedNote: '这个文件里装的是多本漫画，已按每本分别列出。',
+    expandedSkipped:
+      '包里有 {count} 个压缩包没有处理：RAR 和 7z 浏览器打不开，加密文件读不了，而且最多只取前 20 本。',
     progress: '第 {done} 页 / 共 {total} 页',
     cancel: '取消',
     done: '完成',
@@ -340,6 +351,22 @@ export default {
     originalNote: '原始页面尺寸',
     download: '下载 {name}',
     convertAnother: '转换另一个文件',
+    startMany: '转换 {count} 个文件',
+    addMore: '继续添加文件',
+    clear: '清空列表',
+    selectedMany: '{count} 个文件 · {size}',
+    removeFile: '移除 {name}',
+    bookProgress: '第 {done} 本 / 共 {total} 本',
+    limitFiles: '一次最多 {max} 个文件，多出的部分会被略过。',
+    limitBytes: '这些文件合计超过 {size}。请分成两批转换。',
+    batchTitle: 'PDF 已全部就绪',
+    booksOne: '{count} 份 PDF',
+    booksMany: '{count} 份 PDF',
+    showFailed: '哪些文件失败了？',
+    partialTitle: '有文件未能转换',
+    partialLead:
+      '{total} 个文件中有 {failed} 个失败。转换成功的已可以下载，下面的列表会说明每个文件失败的原因。',
+    allFailed: '{count} 个文件全部转换失败。',
     fineDone: '文件从未离开你的设备。',
     noscript:
       '解压压缩包和生成 PDF 需要 JavaScript。所有处理都在浏览器里完成，文件不会发送到服务器。',
@@ -351,18 +378,37 @@ export default {
     skippedMany: '有 {count} 页无法解码，已从 PDF 中略过，其余页面正常转换。',
     close: '关闭',
     errNotZip:
-      '这个文件无法按 CBZ 或 ZIP 压缩包读取。如果它来自 CBR（RAR）或 CB7（7z），请先转成 CBZ 再试。',
-    errEncrypted: '这个压缩包有密码保护。请先去掉密码再转换，加密页面无法转换。',
-    errNoImages: '这个压缩包里没有可用的图片页。它需要 JPG、PNG、WebP、GIF、AVIF 或 BMP 页面。',
+      '这个文件不是 ZIP 压缩包，里面没有可解开的页面。CBZ 其实就是装着图片页的 ZIP，先确认文件是否下载完整。',
+    errNotZipRar:
+      '这是 RAR（CBR）压缩包。浏览器没有 RAR 解码器，改成 .cbz 后缀也没用：在电脑上解出页面、重新存成 CBZ，再来转换。',
+    errNotZip7z:
+      '这是 7z（CB7）压缩包。浏览器没有 7z 解码器：在电脑上解出页面、重新存成 CBZ，再来转换。',
+    errEncrypted:
+      '这个压缩包有密码保护。先用压缩工具去掉密码、存成普通 CBZ，再回来转换；浏览器读不了加密页面。',
+    errNoImages:
+      '压缩包能打开，但里面 {entries} 个条目没有一个是页面图片（JPG、PNG、WebP、GIF、AVIF 或 BMP）。',
     errNoImagesFormat:
-      '包里的页面是 TIFF、HEIC、JPEG XL 这类浏览器无法解码的格式。先转成 JPG 或 PNG 重新打包，再回来转换。',
+      '包里的页面是 {ext} 文件，浏览器无法解码这种格式。先转成 JPG 或 PNG 重新打包，再回来转换。',
     errNoImagesNested:
-      '这个包里装的是其他压缩包，不是页面图片。先解出里面的 CBZ 或 ZIP，再单独转换。',
+      '这个包里装的是 {ext} 文件，不是页面图片。合集里的 CBZ 或 ZIP 会自动拆开逐本转换，但 RAR 和 7z 浏览器打不开：先把它们解出来存成 CBZ 或 ZIP。',
+    errNoImagesNestedDeep:
+      '外层合集已经自动解开一层，剩下的「{name}」本身又是一个合集；目前只解开一层，所以它仍然没有页面图片。把「{name}」里的 CBZ 或 ZIP 单独拿出来拖进来即可。',
+    errNoImagesNestedUnreadable:
+      '这个包里装的是 CBZ 或 ZIP 文件，但一个都打不开。它们可能已损坏或加密：逐个单独打开，找出坏掉的那个。',
     errNoImagesFiltered:
       '包内图片全被跳过了：要么是空文件，要么是 macOS 附属文件或系统文件。用压缩工具只把页面重新打包后再试。',
-    errUnreadable: '包里每一页都无法解码，图片数据可能已损坏。',
-    errMemory: '浏览器内存不足。试试更小的压缩包，或关掉其他标签页。',
-    errUnknown: '转换因未知原因失败。请重试，或换一个压缩包。',
+    errUnreadable:
+      '全部 {pages} 页都无法解码，没有可嵌入的图片数据。文件可能已损坏，换一个副本再试。',
+    errMemorySize:
+      '有一页解开后需要 {size} MB，超出标签页能承载的大小。把这一页拆出去，或用桌面工具转换。',
+    errMemoryRead: '浏览器在解压某一页时内存不足。关掉其他标签页，或把压缩包拆小一点再转。',
+    errMemoryDecode: '浏览器在解码某一页时内存不足。关掉其他标签页，或把压缩包拆小一点再转。',
+    errMemoryEncode: '浏览器在重新编码某一页时内存不足。关掉其他标签页，或把压缩包拆小一点再转。',
+    errMemoryDocument: '浏览器在生成 PDF 时内存不足。关掉其他标签页再试一次。',
+    errMemoryWrite: '浏览器在写入 PDF 文件时内存不足。关掉其他标签页，或把压缩包拆小。',
+    errMemory: '浏览器内存不足。关掉其他标签页，或换成更小的压缩包。',
+    errUnknown:
+      '转换在浏览器里中断，PDF 没有写出来，也没有下载任何文件。再试一次；如果仍然失败，这个压缩包可能超出了浏览器能处理的范围。',
   },
   home: {
     readInBrowser: '在浏览器里阅读',

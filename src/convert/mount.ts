@@ -7,8 +7,8 @@ import ConvertApp from './ConvertApp.vue'
  * JavaScript the shell still explains the tool and offers the file input, but
  * conversion itself needs the client bundle.
  */
-export function mountConverter(host: HTMLElement, file?: File | null): void {
+export function mountConverter(host: HTMLElement, files?: File[] | null): void {
   host.innerHTML = ''
   host.dataset.mounted = 'true'
-  createApp(ConvertApp, { initialFile: file ?? null }).use(i18n).mount(host)
+  createApp(ConvertApp, { initialFiles: files ?? [] }).use(i18n).mount(host)
 }

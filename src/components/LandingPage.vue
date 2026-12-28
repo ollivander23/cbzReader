@@ -236,6 +236,7 @@ function toolKindLabel(kind: 'sample' | 'tool' | 'guide'): string {
             <input
               type="file"
               hidden
+              multiple
               accept=".cbz,.zip,application/vnd.comicbook+zip,application/zip"
               :aria-label="t('convert.chooseAria')"
             />

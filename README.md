@@ -28,12 +28,15 @@ Verify it yourself:
 ## Convert CBZ to PDF
 
 - Build the PDF in the same tab, at the original pixel size or fitted to A4 without cropping.
+- One book or twenty: pick as many archives as you like (up to 20 files and 2 GB at a time) and they arrive as one ZIP of PDFs — one PDF per book, never merged.
+- Got a pack of volumes? Drop the ZIP and every CBZ inside is listed, converted, and packed back up for you.
 - JPEG pages are embedded as they are; PNG pages are embedded losslessly.
-- Page-by-page progress with a cancel button.
+- Page-by-page progress with a cancel button. A page that cannot be decoded is skipped, not fatal — the PDF still arrives and the notice says how many pages were left out.
 
 ## Limits
 
 - CBR (RAR) and CB7 (7z) are not supported. Convert them to CBZ first; the [CBZ vs CBR comparison](https://cbzreader.mavi.help/cbz-vs-cbr/) explains the difference.
+- A collection is opened one level deep; RAR and 7z inside it are refused, since a browser cannot open either.
 - Pages larger than 4096 px on the long edge or 12 MP are downsampled when read, so 3000×4500 scans can look soft when zoomed.
 - Tested on Safari 18 (iPhone 16e) and Android Chrome; iOS file import, gestures, and very large archives still have unverified edges.
 
@@ -50,7 +53,7 @@ npm run build     # typecheck, build, and prerender
 npm run preview   # preview the production build
 ```
 
-Optional checks, with Edge or Chrome installed: `npm run test:e2e`, `npm run test:offline`, `npm run test:convert`.
+Optional checks, with Edge or Chrome installed: `npm run test:e2e`, `npm run test:offline`, `npm run test:convert`. Set `CBZ_SAMPLE=<path>` to run `test:convert` against your own archive instead of the bundled sample.
 
 `npm run samples` generates local test archives in `test/.cache/samples` (git-ignored).
 

@@ -30,10 +30,10 @@ export default {
   },
   convert: {
     kicker: 'CBZ → PDF',
-    title: 'Convert a CBZ to PDF',
-    lead: 'Drop a .cbz file here, or choose one from your device. The archive is unpacked and the PDF is built in this tab.',
-    choose: 'Choose a CBZ file',
-    chooseAria: 'Choose a CBZ file to convert',
+    title: 'Convert CBZ to PDF',
+    lead: 'Drop one or more .cbz files here, or choose them from your device. Each archive is unpacked in this tab, one after another.',
+    choose: 'Choose CBZ files',
+    chooseAria: 'Choose one or more CBZ files to convert',
     fine: 'Nothing is uploaded. JPEG pages are embedded without re-encoding.',
     ready: 'Ready to convert',
     pageSize: 'Page size',
@@ -47,6 +47,10 @@ export default {
     working: 'Converting',
     building: 'Building the PDF…',
     reading: 'Reading the archive',
+    unpacking: 'Opening the collection…',
+    expandedNote: 'This file held several books, so they are listed separately.',
+    expandedSkipped:
+      '{count} archives inside were left out: RAR or 7z cannot be opened in a browser, encrypted files cannot be read, and only the first 20 books are taken.',
     progress: 'Page {done} of {total}',
     cancel: 'Cancel',
     done: 'Done',
@@ -57,6 +61,22 @@ export default {
     originalNote: 'original page size',
     download: 'Download {name}',
     convertAnother: 'Convert another file',
+    startMany: 'Convert {count} files',
+    addMore: 'Add more files',
+    clear: 'Clear list',
+    selectedMany: '{count} files · {size}',
+    removeFile: 'Remove {name}',
+    bookProgress: 'File {done} of {total}',
+    limitFiles: 'Up to {max} files at a time. Anything past that is left out.',
+    limitBytes: 'Those files add up to more than {size}. Convert them in two smaller batches.',
+    batchTitle: 'Your PDFs are ready',
+    booksOne: '{count} PDF',
+    booksMany: '{count} PDFs',
+    showFailed: 'Which files failed?',
+    partialTitle: 'Some files could not be converted',
+    partialLead:
+      '{failed} of {total} files failed. The ones that worked are ready to download; the list below says why each failure happened.',
+    allFailed: 'None of the {count} files could be converted.',
     fineDone: 'The file never left your device.',
     noscript:
       'JavaScript is required to unpack the archive and build the PDF. Everything runs in your browser; the file is never sent to a server.',
@@ -70,21 +90,42 @@ export default {
       '{count} pages could not be decoded and were left out of the PDF. The rest of the book converted normally.',
     close: 'Close',
     errNotZip:
-      'This file is not a readable CBZ or ZIP archive. If it came from a CBR (RAR) or CB7 (7z) file, convert it to CBZ first.',
+      'This file is not a ZIP archive, so there are no pages to unpack. A CBZ is a ZIP with image pages inside, so check that the file finished downloading.',
+    errNotZipRar:
+      'This is a RAR (CBR) archive. Browsers have no RAR reader, so renaming it to .cbz does not help: extract the pages on your computer, save them as a CBZ, then convert that.',
+    errNotZip7z:
+      'This is a 7z (CB7) archive. Browsers have no 7z reader: extract the pages on your computer, save them as a CBZ, then convert that.',
     errEncrypted:
-      'This archive is password-protected. Remove the password and try again; encrypted pages cannot be converted.',
+      'This archive is password-protected. Remove the password in your archive tool, save a plain CBZ, then try again; encrypted pages cannot be read in a browser.',
     errNoImages:
-      'No page images were found in this archive. It needs JPG, PNG, WebP, GIF, AVIF or BMP pages.',
+      'The archive opened, but none of its {entries} entries is a page image (JPG, PNG, WebP, GIF, AVIF or BMP).',
     errNoImagesFormat:
-      'The pages in this archive are TIFF, HEIC, JPEG XL or another format the browser cannot decode. Convert them to JPG or PNG, repack, then try again.',
+      'The pages are {ext} files, a format browsers cannot decode. Convert them to JPG or PNG, repack the archive, then try again.',
     errNoImagesNested:
-      'This archive holds other archives, not page images. Extract the CBZ or ZIP files inside and convert one of them.',
+      'This archive holds {ext} files instead of pages. CBZ and ZIP files inside a collection are unpacked automatically, but RAR and 7z cannot be opened in a browser: extract those and save them as CBZ or ZIP.',
+    errNoImagesNestedDeep:
+      'The outer collection was unpacked, and “{name}” left inside is itself a collection. Only one level is opened, so it still has no pages: take the CBZ or ZIP files out of “{name}” and drop them here.',
+    errNoImagesNestedUnreadable:
+      'This archive holds CBZ or ZIP files instead of pages, and none of them could be opened. They are probably damaged or encrypted: open them one by one to find the broken file.',
     errNoImagesFiltered:
       'Every image was skipped: empty files, macOS sidecars or system files. Repack just the pages with a ZIP tool and try again.',
     errUnreadable:
-      'Every page in this archive failed to decode. The image data may be corrupt.',
-    errMemory: 'The browser ran out of memory. Try a smaller archive, or close other tabs.',
-    errUnknown: 'Conversion failed for an unknown reason. Try again or use a different archive.',
+      'All {pages} pages failed to decode, so there is no image data to embed. The file is probably corrupt; try another copy.',
+    errMemorySize:
+      'One page needs {size} MB once unpacked, more than this tab can hold. Split that page out, or use a desktop converter.',
+    errMemoryRead:
+      'The browser ran out of memory while unpacking a page. Close other tabs, then convert the archive in smaller parts.',
+    errMemoryDecode:
+      'The browser ran out of memory while decoding a page. Close other tabs, then convert the archive in smaller parts.',
+    errMemoryEncode:
+      'The browser ran out of memory while re-encoding a page. Close other tabs, then convert the archive in smaller parts.',
+    errMemoryDocument:
+      'The browser ran out of memory while creating the PDF. Close other tabs and try again.',
+    errMemoryWrite:
+      'The browser ran out of memory while writing the PDF file. Close other tabs, or split the archive.',
+    errMemory: 'The browser ran out of memory. Close other tabs, or convert a smaller archive.',
+    errUnknown:
+      'The conversion stopped inside the browser before a PDF was written, and nothing was downloaded. Try once more; if it happens again, this archive is probably more than this browser can handle.',
   },
   home: {
     readInBrowser: 'Read in the browser',
