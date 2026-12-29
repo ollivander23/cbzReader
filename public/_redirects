@@ -1,3 +1,6 @@
+# Default icon request, the site ships an SVG favicon only.
+/favicon.ico /favicon.svg 301
+
 # Permanent moves: five overlapping guide pages were merged into two.
 /read-cbz-online/ /how-to-open-cbz/ 301
 /read-cbz-on-iphone/ /how-to-open-cbz/ 301

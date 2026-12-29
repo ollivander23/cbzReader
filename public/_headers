@@ -19,3 +19,6 @@
 
 /manifest-dark.webmanifest
   Cache-Control: public, max-age=3600
+
+/samples/*
+  Content-Type: application/vnd.comicbook+zip
