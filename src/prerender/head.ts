@@ -135,6 +135,9 @@ const ANALYTICS =
 
 const BAIDU_VERIFY =
   '<meta name="baidu-site-verification" content="codeva-onRzaCKsaC" />'
+const GOOGLE_VERIFY =
+  '<meta name="google-site-verification" content="dd5D3mCCilpqg5833ADUIxPeTt4BNRoZrdwJZT0qnEY" />'
+
 
 // Yandex Webmaster ownership check. Rendered on every page so verification
 // still passes if the URL submitted there is not the bare root.
@@ -188,6 +191,7 @@ export function renderHead(page: PageContent, siteUrl: string, options: HeadOpti
 ${alternateLinks}
 <meta name="robots" content="${options.noindex ? 'noindex,follow' : 'index,follow,max-image-preview:large'}" />
 ${YANDEX_VERIFY}
+${GOOGLE_VERIFY}
 ${page.path === '/' ? BAIDU_VERIFY + '\n' : ''}
 <meta name="theme-color" content="${THEME_COLORS.light}" />
 ${themeScript()}
