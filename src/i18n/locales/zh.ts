@@ -41,6 +41,11 @@ export const zhHome: PageContent = {
       answer:
         '支持包含 JPG、PNG、WebP、GIF、AVIF 或 BMP 页面的 CBZ 和 ZIP 压缩包。CBR 和 CB7 已在计划中，但当前版本还不支持。',
     },
+    {
+      question: '压缩包里又套着压缩包（包中包）能转吗？',
+      answer:
+        '能，只解一层：外层压缩包会被解开一次，里面的每个 CBZ 或 ZIP 各转成一份 PDF；再往里套第二层就会停下并明确说明，不会静默处理。',
+    },
   ],
   tools: [
     {
@@ -89,7 +94,7 @@ export const zhCbzToPdf: PageContent = {
   description:
     '在浏览器里把一本或多本 CBZ 漫画转成 PDF，文件不上传、无需账号。压缩包里套着的 CBZ 会自动解开一层逐本转换，JPEG 页面原样嵌入，可选原始尺寸或适配 A4。',
   h1: '不上传，把 CBZ 转成 PDF',
-  eyebrow: 'CBZ 转 PDF',
+  eyebrow: 'CBZ 转 PDF，支持包中包',
   lead: '选一个或几个 .cbz 文件，逐本拿到 PDF，不用往返服务器。压缩包在这个标签页里解压，PDF 也在这里生成，页面从不离开你的设备。',
   converter: true,
   schema: 'app',
@@ -133,7 +138,7 @@ export const zhCbzToPdf: PageContent = {
       },
     },
     {
-      heading: '压缩包里套着多本 CBZ 时',
+      heading: '包中包（嵌套压缩包）：压缩包里套着多本 CBZ 时',
       paragraphs: [
         '合集很常见：一套漫画压成一个压缩包，里面一本一个 CBZ。转换器会把外层压缩包解开一层，把里面的每个 CBZ 或 ZIP 列成一本独立漫画，逐本转换。',
         '不会合并。每本各自生成一份 PDF，最后打包成一个 ZIP 一起下载。只解一层：如果里面那本本身还是个压缩包，会明确报错说明这一点；内层是 RAR 或 7z 也会明确指出来，因为浏览器打不开这两种格式。',
@@ -185,7 +190,7 @@ export const zhCbzToPdf: PageContent = {
         '可以，一次最多 20 个文件或合计 2 GB，逐本转换。每本都会生成独立的 PDF，页序不会串到别本；两本及以上会打包成一个 ZIP（comics-pdf.zip），不同漫画的页面不会合并成一份文档。批量里某个文件失败时，其余文件照常下载，失败的文件名会列在弹框里。',
     },
     {
-      question: '我的包里装的是多本 CBZ，能转吗？',
+      question: '我的包里装的是多本 CBZ（包中包），能转吗？',
       answer:
         '能。这种合集会被自动解开一层：里面的每个 CBZ 或 ZIP 都作为一本单独列出、单独转换，最后打包成一个 ZIP；页面不会合并成一份文档。只解开一层，内层是 RAR 或 7z 时仍然会被拒绝，因为浏览器打不开它们。',
     },

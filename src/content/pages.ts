@@ -136,6 +136,11 @@ export const PAGES: PageContent[] = [
         answer:
           'CBZ and ZIP archives that contain JPG, PNG, WebP, GIF, AVIF, or BMP pages. CBR and CB7 are on the roadmap but are not supported in this version.',
       },
+      {
+        question: 'Can it convert a ZIP with another archive inside (nested archives)?',
+        answer:
+          'Yes, one level deep: the outer ZIP is unpacked once and every CBZ or ZIP inside becomes its own PDF. A second level of nesting stops with a message that names it, never a silent failure.',
+      },
     ],
     tools: [
       {
@@ -975,7 +980,7 @@ export const PAGES: PageContent[] = [
     description:
       'Convert one CBZ comic or a whole batch to PDF in your browser without uploading. JPEG pages are copied unchanged, and pages keep their original size or fit A4.',
     h1: 'Convert CBZ to PDF without uploading',
-    eyebrow: 'CBZ to PDF',
+    eyebrow: 'CBZ to PDF, nested archives included',
     lead: 'Pick one .cbz file or several and get PDFs back without a round trip to a server. The archives are unpacked and the PDFs are assembled in this tab, one book at a time, so the pages never leave your device.',
     converter: true,
     trust: ['No upload', 'JPEG pages copied as-is', 'Original size or A4', 'Works offline'],
@@ -1020,7 +1025,7 @@ export const PAGES: PageContent[] = [
         },
       },
       {
-        heading: 'A ZIP that contains several CBZ books',
+        heading: 'Nested archives: a ZIP that contains several CBZ books',
         paragraphs: [
           'Collections are common: a series arrives as one archive with a CBZ per volume inside. The converter opens the outer archive one level, lists every CBZ or ZIP inside as a separate book, and converts each one on its own.',
           'Nothing is merged. Every book becomes its own PDF, and the finished files arrive together in one ZIP. Only one level is opened: a book that is itself a collection stops with a message that says so, and a RAR or 7z archive inside stops with one that names it, because a browser cannot open those formats.',
@@ -1073,7 +1078,7 @@ export const PAGES: PageContent[] = [
           'Yes, up to 20 files or 2 GB in one batch, converted one after another. Each book becomes its own PDF, so page numbers never shift between books. Two or more successful files arrive as a single ZIP (comics-pdf.zip); pages from different comics are never merged into one document. If a file in the batch fails, the rest still download and the failure is named on screen.',
       },
       {
-        question: 'What if my ZIP contains several CBZ files?',
+        question: 'What if my ZIP contains several CBZ files (nested archives)?',
         answer:
           'It is treated as a collection: the outer archive is unpacked one level, every CBZ or ZIP inside is listed as a separate book, converted on its own, and delivered as one ZIP of PDFs. Only one level is opened, and RAR or 7z contents are refused because a browser cannot open them.',
       },
